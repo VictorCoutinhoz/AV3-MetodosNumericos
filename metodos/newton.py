@@ -1,7 +1,8 @@
 from math import isfinite
 
 
-def newton(funcao, derivada, p0, tolerancia=1e-6, max_iteracoes=1000, historico=None):
+def newton(funcao, derivada, p0, tolerancia=1e-6, max_iteracoes=1000, historico=None,
+           iteracoes_fixas=False):
     # p0: chute inicial; tolerancia: TOL; max_iteracoes: N0.
 
     # Confere as entradas.
@@ -41,9 +42,11 @@ def newton(funcao, derivada, p0, tolerancia=1e-6, max_iteracoes=1000, historico=
         if p == p0:
             raise ValueError("Newton não avançou: limite da precisão disponível.")
         # Passo 4: para se a diferença entre os chutes for menor que TOL.
-        if abs(p - p0) < tolerancia:
+        if not iteracoes_fixas and abs(p - p0) < tolerancia:
             return p
         # Passo 6: atualiza.
         p0 = p
+    if iteracoes_fixas:
+        return p
     # Passo 7: avisa que o limite de iterações acabou.
     raise ValueError(f"O método falhou após {max_iteracoes} iterações. N0 = {max_iteracoes}.")

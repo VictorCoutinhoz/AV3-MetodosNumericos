@@ -2,7 +2,34 @@
 
 Calculadora em Python para resolver as questões da disciplina e acompanhar os resultados em tabelas.
 
-## Executar
+## Interface no navegador
+
+No Windows, dê dois cliques em **abrir_interface.bat**. Ou execute:
+
+```bash
+python interface.py
+```
+
+A calculadora abre em **http://127.0.0.1:8765**. Mantenha o processo Python
+aberto enquanto usa a interface; `Ctrl+C` encerra o servidor. Não há dependências extras.
+Se a porta estiver ocupada, use `python interface.py --porta 8766`.
+
+Selecione um dos oito métodos, cole a expressão e preencha os campos.
+As questões das *Notas de Aula – Métodos Numéricos Aplicados* estão no seletor
+**Exercícios** do método correspondente. Ao escolher um item, os campos são
+preenchidos. Nos métodos de raiz, você pode calcular
+uma iteração específica (como **p3**) ou usar uma tolerância (como **10^-2**).
+Uma raiz exata pode encerrar antes da iteração pedida. A tabela mostra o caminho do cálculo.
+
+- Cole só a expressão: `sqrt(x)-cos(x)`, não o enunciado ou `f(x)=...=0`.
+- Também aceita `√x`, `x³`, `−` e produtos como `3(x+1)(x-1/2)(x-1)`.
+- Nos campos numéricos, `1,5` e `1.5` são aceitos. Nas funções, use ponto decimal.
+- Para sistemas, escreva uma função por linha com `t`, `y1`, `y2`, etc.
+  Separe os valores iniciais por ponto e vírgula: `0; 1`.
+- Nos métodos de EDO, `h` deve dividir o intervalo; a interface aceita até 5.000 passos.
+- **Copiar tabela** copia os valores completos para colar em uma planilha.
+
+## Executar no terminal
 
 Com **Python 3.9+**, na pasta do projeto:
 
@@ -22,9 +49,10 @@ Escolha um método e informe os dados. Não é necessário instalar bibliotecas.
 | 4 | [Ponto médio](metodos/ponto_medio.py) |
 | 5 | [Euler modificado](metodos/euler_modificado.py) |
 | 6 | [Runge-Kutta de quarta ordem](metodos/runge_kutta_4ordem.py) |
+| 7 | [Runge-Kutta de quarta ordem para sistemas](metodos/runge_kutta_sistemas.py) |
 | 8 | [Adams-Bashforth de quarta ordem](metodos/adams_bashforth_4ordem.py) |
 
-**0** encerra o programa. A opção **7**, RK4 para sistemas, ainda não está disponível.
+**0** encerra o programa.
 
 Expanda um método para ver a ideia, o algoritmo resumido e um exemplo de uso.
 Nas EDOs, `w` aproxima `y(t)`, `alfa = y(a)` e `N = (b-a)/h`.
@@ -64,6 +92,8 @@ Resultado: **raiz ≈ 1.365234375**.
 
 Encontra uma raiz a partir de um chute, usando a derivada para corrigir cada
 aproximação. A derivada é calculada por regras programadas no projeto.
+Na interface, clique em **Calcular derivada** para ver `f′(x)` e depois em
+**Calcular aproximação** para executar as iterações.
 
 **Algoritmo resumido**
 
@@ -210,6 +240,47 @@ Resultado: **y(2) ≈ 5.3053630**, após 10 passos.
 </details>
 
 <details>
+<summary><strong>7 — Runge-Kutta de quarta ordem para sistemas</strong></summary>
+
+Resolve simultaneamente `yj' = fj(t, y1, ..., ym)`. Usa um laço para os passos
+no tempo e laços para as equações. Todos os componentes de um estágio são
+calculados antes do próximo; os incrementos `k1` a `k4` já incluem `h`.
+
+**Algoritmo resumido**
+
+```text
+t = a; w = alfa (lista dos valores iniciais)
+Para i de 1 até N:
+    Para cada equação j: k1[j] = h*fj(t, w)
+    Para cada equação j: k2[j] = h*fj(t+h/2, w+k1/2)
+    Para cada equação j: k3[j] = h*fj(t+h/2, w+k2/2)
+    Para cada equação j: k4[j] = h*fj(t+h, w+k3)
+    Para cada equação j:
+        w[j] = w[j] + (k1[j]+2*k2[j]+2*k3[j]+k4[j])/6
+    t = a+i*h
+```
+
+As somas `w+k/2` acima são feitas componente por componente.
+
+**Como usar:** escolha **7** e informe:
+
+```text
+Quantidade de equações: 2
+Função de y1': y2
+Função de y2': -y1
+Intervalo: [0, 1]
+Condição inicial y1(a): 0
+Condição inicial y2(a): 1
+Passo h: 0.1
+```
+
+Resultado: **y1(1) ≈ 0.8414705**, **y2(1) ≈ 0.5403030**.
+A solução exata desse exemplo é `y1(t) = sin(t)`, `y2(t) = cos(t)`.
+Use `t`, `y1`, `y2`, etc. nas expressões. A tabela mostra cada variável por passo.
+
+</details>
+
+<details>
 <summary><strong>8 — Adams-Bashforth de quarta ordem</strong></summary>
 
 É um método explícito de quatro passos: combina a inclinação atual e as três
@@ -257,3 +328,6 @@ por Adams-Bashforth ocorre em `t = 0.8`, com **y(0.8) ≈ 2.1272892**.
 - **[main.py](main.py)** — menu, entradas e tabelas.
 - **[metodos/](metodos/)** — um arquivo para cada algoritmo.
 - **[expressoes/](expressoes/)** — leitura de funções e regras de derivação programadas no projeto.
+- **[interface.py](interface.py)** — servidor local da interface.
+- **[calculadora.py](calculadora.py)** — valida os campos e chama os métodos existentes.
+- **[web/](web/)** — formulário, estilos e tabela no navegador.

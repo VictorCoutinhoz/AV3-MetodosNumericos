@@ -10,6 +10,7 @@ from metodos.euler_modificado import euler_modificado
 from metodos.newton import newton
 from metodos.ponto_medio import ponto_medio
 from metodos.runge_kutta_4ordem import runge_kutta_4ordem
+from metodos.runge_kutta_sistemas import runge_kutta_sistemas
 
 
 def solicitar(mensagem, converter):
@@ -110,12 +111,35 @@ def executar_edo(opcao):
     metodos = {"3": ("Euler", euler), "4": ("Ponto médio", ponto_medio),
                "5": ("Euler modificado", euler_modificado),
                "6": ("Runge-Kutta de quarta ordem", runge_kutta_4ordem),
+               "7": ("Runge-Kutta de quarta ordem para sistemas", runge_kutta_sistemas),
                "8": ("Adams-Bashforth de quarta ordem", adams_bashforth_4ordem)}
     nome, metodo = metodos[opcao]
-    print(f"\nMétodo de {nome}: y' = f(t, y)")
-    expressao, funcao = solicitar_funcao(("t", "y"))
+    print(f"\nMétodo de {nome}")
+    if opcao == "7":
+        def ler_quantidade(entrada):
+            m = int(entrada)
+            if m <= 0:
+                raise ValueError("A quantidade de equações deve ser positiva.")
+            return m
+
+        m = solicitar("Quantidade de equações: ", ler_quantidade)
+        variaveis = tuple(f"y{j+1}" for j in range(m))
+        expressoes, funcao = [], []
+        for variavel in variaveis:
+            print(f"Equação de {variavel}':")
+            texto, f = solicitar_funcao(("t", *variaveis))
+            expressoes.append(texto)
+            funcao.append(f)
+    else:
+        print("y' = f(t, y)")
+        expressao, funcao = solicitar_funcao(("t", "y"))
     a, b = solicitar("Intervalo (ex.: [0, 2]): ", ler_intervalo)
-    alfa = solicitar("Condição inicial y(a): ", ler_valor)
+    if opcao == "7":
+        alfa = []
+        for variavel in variaveis:
+            alfa.append(solicitar(f"Condição inicial {variavel}(a): ", ler_valor))
+    else:
+        alfa = solicitar("Condição inicial y(a): ", ler_valor)
 
     def ler_passos(entrada):
         h = ler_positivo(entrada)
@@ -148,10 +172,16 @@ def executar_edo(opcao):
         else:
             resultado = metodo(funcao, a, b, alfa, n, historico)
     finally:
-        mostrar_tabela(["Passo", "t", "w (aproximação de y)"], historico)
-    print(f"\ny' = {expressao}; y({numero(a)}) = {numero(alfa)}")
+        colunas = list(variaveis) if opcao == "7" else ["w (aproximação de y)"]
+        mostrar_tabela(["Passo", "t", *colunas], historico)
+    if opcao == "7":
+        for j, variavel in enumerate(variaveis):
+            print(f"{variavel}' = {expressoes[j]}; {variavel}({numero(a)}) = {numero(alfa[j])}")
+            print(f"{variavel}({numero(b)}) ≈ {numero(resultado[j])}")
+    else:
+        print(f"\ny' = {expressao}; y({numero(a)}) = {numero(alfa)}")
+        print(f"y({numero(b)}) ≈ {numero(resultado)}")
     print(f"h = {numero((b-a)/n)}; N = {n}")
-    print(f"y({numero(b)}) ≈ {numero(resultado)}")
 
 
 def executar():
@@ -160,13 +190,14 @@ def executar():
             print("\n1 - Bisseção\n2 - Newton\n3 - Euler"
                   "\n4 - Ponto médio\n5 - Euler modificado"
                   "\n6 - Runge-Kutta de quarta ordem"
+                  "\n7 - Runge-Kutta de quarta ordem para sistemas"
                   "\n8 - Adams-Bashforth de quarta ordem\n0 - Sair")
             opcao = input("Escolha um método: ").strip()
             if opcao == "0":
                 return
             if opcao in ("1", "2"):
                 executar_raiz(opcao)
-            elif opcao in ("3", "4", "5", "6", "8"):
+            elif opcao in ("3", "4", "5", "6", "7", "8"):
                 executar_edo(opcao)
             else:
                 print("Opção inválida.")

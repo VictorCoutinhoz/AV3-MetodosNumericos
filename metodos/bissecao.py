@@ -1,7 +1,8 @@
 from math import isfinite
 
 
-def bissecao(funcao, a, b, tolerancia=1e-6, max_iteracoes=1000, historico=None):
+def bissecao(funcao, a, b, tolerancia=1e-6, max_iteracoes=1000, historico=None,
+             iteracoes_fixas=False):
     # a e b: limites; meio: p; tolerancia: TOL; max_iteracoes: N0.
 
     # Confere as entradas.
@@ -38,7 +39,7 @@ def bissecao(funcao, a, b, tolerancia=1e-6, max_iteracoes=1000, historico=None):
         if historico is not None:
             historico.append((iteracao, a, b, meio, fm))
         # Passo 4: confere se achou a raiz ou atingiu a tolerância.
-        if fm == 0 or (b - a) / 2 < tolerancia:
+        if fm == 0 or (not iteracoes_fixas and (b - a) / 2 < tolerancia):
             return meio
         # Evita continuar sem avanço numérico.
         if meio == a or meio == b:
@@ -48,5 +49,7 @@ def bissecao(funcao, a, b, tolerancia=1e-6, max_iteracoes=1000, historico=None):
             b = meio
         else:
             a, fa = meio, fm
+    if iteracoes_fixas:
+        return meio
     # Passo 7: avisa que o limite de iterações acabou.
     raise ValueError(f"O método falhou após {max_iteracoes} iterações. N0 = {max_iteracoes}.")
