@@ -4,7 +4,7 @@ import re
 
 from expressoes.derivada import calcular_derivada
 from expressoes.funcoes import ler_funcao, ler_valor
-from expressoes.notacao import derivada_mathml
+from expressoes.notacao import derivada_mathml, solucao_mathml, valor_inicial_mathml
 from metodos.adams_bashforth_4ordem import adams_bashforth_4ordem
 from metodos.bissecao import bissecao
 from metodos.euler import euler
@@ -53,11 +53,14 @@ def inteiro(entrada, nome, limite=MAX_PASSOS):
     return int(v)
 
 
-def lista_valores(entrada):
+def _separar_valores(entrada):
     # O ponto e vírgula separa valores; vírgulas decimais continuam válidas.
     texto = str(entrada).strip()
-    partes = texto.split(";") if ";" in texto else texto.split(",")
-    return [valor(parte) for parte in partes]
+    return texto.split(";") if ";" in texto else texto.split(",")
+
+
+def lista_valores(entrada):
+    return [valor(parte) for parte in _separar_valores(entrada)]
 
 
 def derivar(dados):
@@ -65,6 +68,27 @@ def derivar(dados):
         raise ValueError("Envie a função para calcular a derivada.")
     _, expressao = calcular_derivada(normalizar(dados.get("funcao", "")))
     return {"derivada": expressao, "mathml": derivada_mathml(expressao)}
+
+
+def notacao_adams(dados):
+    if not isinstance(dados, dict):
+        raise ValueError("Informe as expressões para exibir a notação.")
+    exata = dados.get("exata")
+    alfa = dados.get("alfa")
+    iniciais = dados.get("iniciais")
+    if any(texto is not None and not isinstance(texto, str) for texto in (exata, alfa, iniciais)):
+        raise ValueError("As expressões devem ser textos.")
+
+    partes = _separar_valores(iniciais) if iniciais and iniciais.strip() else []
+    if partes and len(partes) != 3:
+        raise ValueError("Informe os três valores iniciais.")
+    valores = [(0, alfa)] if alfa and alfa.strip() else []
+    valores.extend(enumerate(partes, start=1))
+    return {
+        "exata": solucao_mathml(normalizar(exata)) if exata and exata.strip() else None,
+        "iniciais": [valor_inicial_mathml(normalizar(parte).replace(",", "."), indice)
+                     for indice, parte in valores],
+    }
 
 
 def calcular(dados):

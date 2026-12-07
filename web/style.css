@@ -340,7 +340,7 @@ input::placeholder, textarea::placeholder {
   background: #A3B18A40;
 }
 
-.derivative-preview {
+.formula-preview {
   background: var(--ink);
   color: var(--paper);
   border-radius: 8px;
@@ -349,8 +349,14 @@ input::placeholder, textarea::placeholder {
   overflow-x: auto;
 }
 
-.derivative-preview math {
+.formula-preview math {
   font-size: 20px;
+}
+
+.adams-preview {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
 }
 
 .field-error {

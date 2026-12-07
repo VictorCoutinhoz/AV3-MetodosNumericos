@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from calculadora import calcular, derivar
+from calculadora import calcular, derivar, notacao_adams
 
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -15,7 +15,8 @@ ARQUIVOS = {"/": ("index.html", "text/html"),
             "/app.js": ("app.js", "text/javascript"),
             "/exercicios.json": ("exercicios.json", "application/json"),
             "/favicon.svg": ("favicon.svg", "image/svg+xml")}
-OPERACOES = {"/api/calcular": calcular, "/api/derivar": derivar}
+OPERACOES = {"/api/calcular": calcular, "/api/derivar": derivar,
+             "/api/notacao-adams": notacao_adams}
 
 
 class InterfaceHandler(BaseHTTPRequestHandler):

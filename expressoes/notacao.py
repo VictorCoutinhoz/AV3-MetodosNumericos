@@ -1,4 +1,4 @@
-"""Exibe uma derivada pronta em MathML sem participar do cálculo de Newton."""
+"""Exibe expressões em MathML sem participar dos cálculos numéricos."""
 import ast
 from xml.etree import ElementTree as ET
 
@@ -99,16 +99,31 @@ def _expressao(no):
     return linha
 
 
+def _equacao_mathml(expressao, variaveis, *prefixo):
+    termos = _expressao(analisar(expressao, variaveis))
+    math = _grupo("math", _grupo("mrow", *prefixo, _token("mo", "="), *termos))
+    math.set("xmlns", "http://www.w3.org/1998/Math/MathML")
+    return ET.tostring(math, encoding="unicode")
+
+
 def derivada_mathml(expressao):
     """Formata a expressão simbólica já calculada como f′(x) em MathML."""
-    derivada = _expressao(analisar(expressao))
-    prefixo = _grupo(
-        "mrow",
+    return _equacao_mathml(
+        expressao, ("x",),
         _grupo("msup", _token("mi", "f"), _token("mo", "′")),
         _token("mo", "\u2061"),
         _delimitar(_token("mi", "x")),
-        _token("mo", "="),
     )
-    math = _grupo("math", _grupo("mrow", *prefixo, *derivada))
-    math.set("xmlns", "http://www.w3.org/1998/Math/MathML")
-    return ET.tostring(math, encoding="unicode")
+
+
+def solucao_mathml(expressao):
+    return _equacao_mathml(
+        expressao, ("t",), _token("mi", "y"), _token("mo", "\u2061"),
+        _delimitar(_token("mi", "t")),
+    )
+
+
+def valor_inicial_mathml(expressao, indice):
+    return _equacao_mathml(
+        expressao, (), _grupo("msub", _token("mi", "w"), _token("mn", str(indice))),
+    )

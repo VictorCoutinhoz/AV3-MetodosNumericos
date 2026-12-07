@@ -43,7 +43,7 @@
           <div id="newton-fields" hidden>
             <div class="field">
               <button id="derivar" class="secondary" type="button">Calcular derivada</button>
-              <div id="derivative-preview" class="derivative-preview" aria-live="polite" hidden></div>
+              <div id="derivative-preview" class="formula-preview" aria-live="polite" hidden></div>
               <p id="derivative-error" class="field-error" role="alert" hidden></p>
             </div>
             <div class="field">
@@ -72,7 +72,12 @@
             </div>
             <p id="system-initial-help" class="field-help" hidden>Separe os valores iniciais por ponto e vírgula, na ordem das equações.</p>
           </div>
-          <div id="adams-fields" class="field" hidden><label for="iniciais">Valores w₁; w₂; w₃ <span>opcional</span></label><input id="iniciais" name="iniciais" type="text" placeholder="Deixe vazio para calcular com RK4" autocomplete="off"><p class="field-help">Separe por ponto e vírgula. São necessários pelo menos 4 passos.</p></div>
+          <div id="adams-fields" class="field" hidden>
+            <label for="iniciais">Valores w₁; w₂; w₃ <span>opcional</span></label>
+            <input id="iniciais" name="iniciais" type="text" placeholder="Deixe vazio para calcular com RK4" autocomplete="off">
+            <p class="field-help">Separe por ponto e vírgula. São necessários pelo menos 4 passos.</p>
+            <div id="adams-preview" class="formula-preview adams-preview" aria-live="polite" hidden></div>
+          </div>
           <button id="calcular" class="primary" type="submit">Calcular aproximação</button>
           <p class="form-footnote">Aceita expressões como <code>10^-2</code>, <code>pi/2</code> e <code>sqrt(x)</code>.</p>
         </form>

@@ -30,6 +30,7 @@ const exerciseDefaults = {
 
 let catalog = {}, examples = [], lastResult = null, version = 0;
 let derivativeRequest = null;
+let adamsPreviewRequest = null;
 let calculating = false;
 
 function group(id, visible) {
@@ -129,6 +130,7 @@ function selectExample(index) {
   const exercise = examples[index];
   $("exemplo").value = exercise ? String(index) : "";
   fill(exercise || {});
+  refreshAdamsPreview();
 }
 
 function chooseMethod(method) {
@@ -168,6 +170,45 @@ async function postCalculation(path, data, signal) {
   const result = await response.json();
   if (!response.ok) throw new Error(result.erro || "Não foi possível concluir o cálculo.");
   return result;
+}
+
+function mathNode(markup) {
+  const formula = new DOMParser().parseFromString(markup, "application/xml").documentElement;
+  if (formula.localName !== "math" || formula.namespaceURI !== "http://www.w3.org/1998/Math/MathML") {
+    return null;
+  }
+  return document.importNode(formula, true);
+}
+
+function clearAdamsPreview() {
+  adamsPreviewRequest?.abort();
+  adamsPreviewRequest = null;
+  $("adams-preview").hidden = true;
+  $("adams-preview").replaceChildren();
+}
+
+async function refreshAdamsPreview() {
+  clearAdamsPreview();
+  if ($("metodo").value !== "adams") return;
+
+  const exata = examples[$("exemplo").value]?.exata || "";
+  const alfa = $("alfa").value.trim();
+  const iniciais = $("iniciais").value.trim();
+  if (!exata && !alfa && !iniciais) return;
+
+  const request = new AbortController();
+  adamsPreviewRequest = request;
+  try {
+    const result = await postCalculation("/api/notacao-adams", {exata, alfa, iniciais}, request.signal);
+    if (adamsPreviewRequest !== request) return;
+    const formulas = [result.exata, ...result.iniciais].filter(Boolean).map(mathNode).filter(Boolean);
+    $("adams-preview").replaceChildren(...formulas);
+    $("adams-preview").hidden = formulas.length === 0;
+  } catch {
+    // A calculadora valida os campos ao executar o método.
+  } finally {
+    if (adamsPreviewRequest === request) adamsPreviewRequest = null;
+  }
 }
 
 function render(result) {
@@ -263,15 +304,22 @@ $("metodos").addEventListener("click", event => {
 $("exemplo").addEventListener("change", () => {
   const index = $("exemplo").value;
   if (index !== "") selectExample(Number(index));
+  else refreshAdamsPreview();
 });
+
+for (const id of ["alfa", "iniciais"]) {
+  $(id).addEventListener("input", clearAdamsPreview);
+  $(id).addEventListener("change", refreshAdamsPreview);
+}
 
 form.addEventListener("input", event => {
   if (event.target.id === "exemplo") return;
   invalidate();
   if (event.target.name === "funcao") resetDerivative();
   if (event.target.name === "criterio") visibility();
-  if (["funcao", "a", "b", "p0", "alfa"].includes(event.target.name)) {
+  if ($("exemplo").value !== "" && ["funcao", "a", "b", "p0", "alfa"].includes(event.target.name)) {
     $("exemplo").value = "";
+    if (event.target.name !== "alfa") refreshAdamsPreview();
   }
 });
 
@@ -290,9 +338,9 @@ $("derivar").addEventListener("click", async () => {
     const result = await postCalculation("/api/derivar", {funcao: input.value}, request.signal);
     if (derivativeRequest !== request) return;
     const preview = $("derivative-preview");
-    const formula = new DOMParser().parseFromString(result.mathml, "application/xml").documentElement;
-    if (formula.localName === "math" && formula.namespaceURI === "http://www.w3.org/1998/Math/MathML") {
-      preview.replaceChildren(document.importNode(formula, true));
+    const formula = mathNode(result.mathml);
+    if (formula) {
+      preview.replaceChildren(formula);
     } else {
       preview.textContent = `f′(x) = ${result.derivada}`;
     }
