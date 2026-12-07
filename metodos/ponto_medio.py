@@ -1,7 +1,7 @@
 from math import isfinite
 
 
-def ponto_medio(funcao, a, b, alfa, n, historico=None):
+def ponto_medio(funcao, a, b, alfa, n, historico=None, *, quadro=None):
     # a e b: intervalo; alfa: y(a); n: número de passos.
     if not all(isfinite(valor) for valor in (a, b, alfa)) or a >= b:
         raise ValueError("Use valores finitos e um intervalo com a < b.")
@@ -32,5 +32,7 @@ def ponto_medio(funcao, a, b, alfa, n, historico=None):
             raise ValueError("Ponto médio produziu uma aproximação não finita.")
         if historico is not None:
             historico.append((i, t, w))
+        if quadro is not None:
+            quadro.append((k1, k2))
 
     return w

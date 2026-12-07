@@ -3,7 +3,7 @@ from math import isfinite
 from .runge_kutta_4ordem import runge_kutta_4ordem
 
 
-def adams_bashforth_4ordem(funcao, a, b, alfa, n, historico=None, iniciais=None):
+def adams_bashforth_4ordem(funcao, a, b, alfa, n, historico=None, iniciais=None, *, quadro=None):
     # iniciais: w1, w2 e w3. Se omitidos, são calculados com RK4.
     if not all(isfinite(valor) for valor in (a, b, alfa)) or a >= b:
         raise ValueError("Use valores finitos e um intervalo com a < b.")
@@ -27,13 +27,15 @@ def adams_bashforth_4ordem(funcao, a, b, alfa, n, historico=None, iniciais=None)
     inicio = []
     try:
         if iniciais is None:
-            runge_kutta_4ordem(funcao, a, a + 3*h, alfa, 3, inicio)
+            runge_kutta_4ordem(funcao, a, a + 3*h, alfa, 3, inicio, quadro=quadro)
         else:
             for i, w in enumerate([alfa, *iniciais]):
                 t = a + i*h
                 if i > 0 and t <= inicio[-1][1]:
                     raise ValueError("O passo é pequeno demais para a precisão disponível.")
                 inicio.append((i, t, w))
+            if quadro is not None:
+                quadro.extend([None] * 3)
     finally:
         if historico is not None:
             historico.extend(inicio)
@@ -52,6 +54,8 @@ def adams_bashforth_4ordem(funcao, a, b, alfa, n, historico=None, iniciais=None)
             raise ValueError("Adams-Bashforth produziu uma aproximação não finita.")
         if historico is not None:
             historico.append((i + 1, t, w))
+        if quadro is not None:
+            quadro.append((f3, f2, f1, f0))
         if i < n - 1:
             f0, f1, f2, f3 = f1, f2, f3, avaliar(t, w)
 

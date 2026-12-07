@@ -2,7 +2,7 @@ from math import isfinite
 
 
 def newton(funcao, derivada, p0, tolerancia=1e-6, max_iteracoes=1000, historico=None,
-           iteracoes_fixas=False):
+           iteracoes_fixas=False, *, quadro=None):
     # p0: chute inicial; tolerancia: TOL; max_iteracoes: N0.
 
     # Confere as entradas.
@@ -37,6 +37,8 @@ def newton(funcao, derivada, p0, tolerancia=1e-6, max_iteracoes=1000, historico=
             raise ValueError("A função deve retornar valores finitos.")
         if historico is not None:
             historico.append((iteracao, p0, p, fp))
+        if quadro is not None:
+            quadro.append((fp0, dp0))
         if fp == 0:
             return p
         if p == p0:

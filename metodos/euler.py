@@ -1,7 +1,7 @@
 from math import isfinite
 
 
-def euler(funcao, a, b, alfa, n, historico=None):
+def euler(funcao, a, b, alfa, n, historico=None, *, quadro=None):
     # a e b: intervalo; alfa: y(a); n: número de passos.
     if not all(isfinite(valor) for valor in (a, b, alfa)) or a >= b:
         raise ValueError("Use valores finitos e um intervalo com a < b.")
@@ -33,6 +33,8 @@ def euler(funcao, a, b, alfa, n, historico=None):
         # Passo 4: salva t e w para mostrar na tabela.
         if historico is not None:
             historico.append((i, t, w))
+        if quadro is not None:
+            quadro.append((inclinacao,))
 
     # Passo 5: termina e devolve a aproximação em b.
     return w

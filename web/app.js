@@ -14,6 +14,18 @@ const methodTitles = {
   adams: "Adams-Bashforth de 4ª ordem",
 };
 
+const methodRules = {
+  bissecao: ["pᵢ =", "a + b", "2"],
+  newton: ["pᵢ = pᵢ₋₁ −", "f(pᵢ₋₁)", "f′(pᵢ₋₁)"],
+  euler: ["wᵢ₊₁ = wᵢ + h f(tᵢ, wᵢ)"],
+  ponto_medio: ["wᵢ₊₁ = wᵢ + h f(tᵢ + h/2, wᵢ + h f(tᵢ, wᵢ)/2)"],
+  euler_modificado: ["wᵢ₊₁ = wᵢ + h", "k₁ + k₂", "2"],
+  rk4: ["wᵢ₊₁ = wᵢ +", "k₁ + 2k₂ + 2k₃ + k₄", "6"],
+  sistemas: ["𝐰ᵢ₊₁ = 𝐰ᵢ +", "𝐤₁ + 2𝐤₂ + 2𝐤₃ + 𝐤₄", "6"],
+  adams: ["wᵢ₊₁ = wᵢ + h", "55fᵢ − 59fᵢ₋₁ + 37fᵢ₋₂ − 9fᵢ₋₃", "24"],
+};
+
+const exactSolutionFields = ["funcao", "a", "b", "alfa"];
 const exerciseDefaults = {
   funcao: "",
   a: "",
@@ -29,9 +41,19 @@ const exerciseDefaults = {
 };
 
 let catalog = {}, examples = [], lastResult = null, version = 0;
+let originalExerciseInputs = null;
 let derivativeRequest = null;
 let adamsPreviewRequest = null;
+let functionPreviewRequest = null;
+let functionPreviewTimer = null;
 let calculating = false;
+const resultViews = ["quadro", "tabela"];
+let resultView = "quadro";
+let sequenceIndex = 0;
+let boardLines = [];
+let writtenLines = 0;
+let sequenceTimer = null;
+let sequenceObserver = null;
 
 function group(id, visible) {
   $(id).hidden = !visible;
@@ -80,12 +102,23 @@ function visibility() {
   $("system-initial-help").hidden = !system;
 }
 
+function setCalculationStatus(state, label) {
+  const status = $("output-status");
+  status.dataset.state = state;
+  status.textContent = label;
+  $("result-guide").hidden = state !== "idle";
+}
+
 function invalidate() {
   version += 1;
+  stopSequence();
   lastResult = null;
+  $("calculo-sequencia").hidden = true;
   $("resultado").hidden = true;
+  $("ver-resultado").hidden = true;
+  $("bissecao-visual").hidden = true;
   $("error-box").hidden = true;
-  $("output-status").textContent = "Aguardando cálculo";
+  setCalculationStatus("idle", "Aguardando cálculo");
   $("copiar").textContent = "Copiar tabela";
 }
 
@@ -116,6 +149,7 @@ function fill(data) {
   }
   visibility();
   resetDerivative();
+  refreshFunctionPreview(0);
   invalidate();
 }
 
@@ -126,11 +160,62 @@ function listExamples(method) {
   examples.forEach((example, index) => select.add(new Option(example.nome, String(index))));
 }
 
+function formInputs() {
+  return Object.fromEntries(new FormData(form));
+}
+
+function updateExerciseVariation() {
+  const notice = $("exercicio-variacao");
+  const inputs = formInputs();
+  const changed = originalExerciseInputs && Object.keys(exerciseDefaults)
+    .some(key => inputs[key] !== originalExerciseInputs[key]);
+  const message = changed ? "Variação do exercício" : "";
+  if (notice.textContent !== message) notice.textContent = message;
+}
+
+function showExerciseContext(exercise) {
+  originalExerciseInputs = exercise ? formInputs() : null;
+  const page = $("exercicio-pagina");
+  const note = $("exercicio-nota");
+  page.textContent = exercise?.pagina ? "Notas de aula, p. " + exercise.pagina : "";
+  note.textContent = exercise?.nota || "";
+  page.hidden = !page.textContent;
+  note.hidden = !note.textContent;
+  $("exercicio-contexto").hidden = !exercise;
+  updateExerciseVariation();
+}
+
+function exactSolutionFor(inputs) {
+  const exact = examples[$("exemplo").value]?.exata;
+  if (exact && originalExerciseInputs &&
+      exactSolutionFields.every(key => inputs[key] === originalExerciseInputs[key])) {
+    return exact;
+  }
+}
+
 function selectExample(index) {
   const exercise = examples[index];
   $("exemplo").value = exercise ? String(index) : "";
   fill(exercise || {});
+  showExerciseContext(exercise);
   refreshAdamsPreview();
+}
+
+function showMethodRule(method) {
+  const [expression, numerator, denominator] = methodRules[method];
+  const rule = $("method-rule");
+  const formula = element("span", expression);
+  formula.setAttribute("aria-hidden", "true");
+  rule.replaceChildren(formula);
+  if (denominator) {
+    const fraction = element("span", undefined, "method-fraction");
+    fraction.setAttribute("aria-hidden", "true");
+    fraction.append(element("span", numerator), element("span", denominator));
+    rule.append(fraction);
+  }
+  rule.setAttribute("aria-label", denominator
+    ? expression + " (" + numerator + ") / (" + denominator + ")"
+    : expression);
 }
 
 function chooseMethod(method) {
@@ -140,7 +225,13 @@ function chooseMethod(method) {
     button.classList.toggle("active", active);
     button.setAttribute("aria-pressed", String(active));
   });
+  $("metodo-movel").value = method;
   $("method-title").textContent = methodTitles[method];
+  showMethodRule(method);
+  $("result-guide").textContent = {
+    bissecao: "Selecione uma iteração depois de calcular para ver qual metade do intervalo foi mantida.",
+    newton: "Calcule a derivada para liberar a aproximação e acompanhar os chutes na tabela.",
+  }[method] || "Percorra os passos na resolução ou abra a aba Tabela para consultar os valores.";
   listExamples(method);
   selectExample(0);
 }
@@ -172,6 +263,44 @@ async function postCalculation(path, data, signal) {
   return result;
 }
 
+function criarLinhaNotacao(texto) {
+  const linha = element("p", undefined, "quadro-linha");
+  linha.append(formatarNotacaoDoQuadro(texto));
+  return linha;
+}
+
+function refreshFunctionPreview(delay = 140) {
+  clearTimeout(functionPreviewTimer);
+  functionPreviewRequest?.abort();
+  functionPreviewRequest = null;
+  const preview = $("funcao-previa");
+  const funcao = $("funcao").value.trim();
+  const metodo = $("metodo").value;
+
+  if (!funcao || delay === 0) {
+    preview.replaceChildren();
+    preview.hidden = true;
+  }
+  if (!funcao) return;
+
+  functionPreviewTimer = setTimeout(async () => {
+    const request = new AbortController();
+    functionPreviewRequest = request;
+    try {
+      const {linhas} = await postCalculation("/api/notacao-funcao", {funcao, metodo}, request.signal);
+      if (functionPreviewRequest !== request) return;
+      preview.replaceChildren(...linhas.map(criarLinhaNotacao));
+      preview.hidden = linhas.length === 0;
+    } catch {
+      if (functionPreviewRequest !== request) return;
+      preview.replaceChildren();
+      preview.hidden = true;
+    } finally {
+      if (functionPreviewRequest === request) functionPreviewRequest = null;
+    }
+  }, delay);
+}
+
 function mathNode(markup) {
   const formula = new DOMParser().parseFromString(markup, "application/xml").documentElement;
   if (formula.localName !== "math" || formula.namespaceURI !== "http://www.w3.org/1998/Math/MathML") {
@@ -191,7 +320,7 @@ async function refreshAdamsPreview() {
   clearAdamsPreview();
   if ($("metodo").value !== "adams") return;
 
-  const exata = examples[$("exemplo").value]?.exata || "";
+  const exata = exactSolutionFor(formInputs()) || "";
   const alfa = $("alfa").value.trim();
   const iniciais = $("iniciais").value.trim();
   if (!exata && !alfa && !iniciais) return;
@@ -211,18 +340,192 @@ async function refreshAdamsPreview() {
   }
 }
 
+function showBisectionStep(index) {
+  const lines = lastResult.linhas;
+  const [iteration, a, b, midpoint, value] = lines[index];
+  const next = lines[index + 1];
+  const track = $("bissecao-reta");
+  track.dataset.metade = next ? (next[1] === a ? "esquerda" : "direita") : "";
+  $("bissecao-a").textContent = "a = " + number(a);
+  $("bissecao-p").textContent = "p" + iteration + " = " + number(midpoint);
+  $("bissecao-b").textContent = "b = " + number(b);
+
+  let outcome = "Última iteração solicitada.";
+  if (next) {
+    outcome = "Intervalo mantido: [" + number(next[1]) + "; " + number(next[2]) + "].";
+  } else if (lastResult.estado === "exata") {
+    outcome = "Raiz exata no ponto médio.";
+  } else if (lastResult.estado === "convergiu") {
+    outcome = "Tolerância atingida pela meia largura do intervalo.";
+  }
+  $("bissecao-resumo").textContent = "f(p" + iteration + ") = " + number(value) + ". " + outcome;
+  $("bissecao-iteracao").value = String(index);
+}
+
+function stopSequence() {
+  clearInterval(sequenceTimer);
+  sequenceTimer = null;
+  sequenceObserver?.disconnect();
+  sequenceObserver = null;
+  $("quadro-demonstracao").classList.remove("quadro-escrevendo");
+}
+
+function showFinalResult(visible) {
+  $("result-cards").hidden = !visible;
+  $("result-details").hidden = !visible;
+}
+
+function updateSequenceButton() {
+  $("calculo-reproducao").textContent = sequenceTimer !== null
+    ? "Pausar"
+    : writtenLines >= boardLines.length ? "Reescrever" : writtenLines > 1 ? "Continuar" : "Escrever";
+}
+
+function writeBoardLines(limit) {
+  const board = $("quadro-demonstracao");
+  while (writtenLines < limit) {
+    const line = criarLinhaNotacao(boardLines[writtenLines]);
+    writtenLines++;
+    if (writtenLines === boardLines.length) line.classList.add("quadro-conclusao");
+    board.append(line);
+  }
+  $("calculo-progresso").max = boardLines.length;
+  $("calculo-progresso").value = writtenLines;
+}
+
+function finishBoard() {
+  stopSequence();
+  writeBoardLines(boardLines.length);
+  showFinalResult(true);
+  updateSequenceButton();
+}
+
+function showSequenceStep(index) {
+  sequenceIndex = index;
+  const {linhas, metodo} = lastResult;
+  const end = linhas.length - 1;
+  const step = linhas[index][0];
+  const root = metodo === "bissecao" || metodo === "newton";
+  const label = (root ? "Iteração " : "Passo ") + step + " de " + linhas[end][0];
+  $("calculo-etapa").textContent = label;
+
+  if (metodo === "bissecao") {
+    showBisectionStep(index);
+  } else {
+    $("quadro-passo").value = String(index);
+    $("quadro-passo").setAttribute("aria-valuetext", label);
+  }
+  const table = $("table-body");
+  table.querySelector('[aria-current="true"]')?.removeAttribute("aria-current");
+  table.rows[index].setAttribute("aria-current", "true");
+
+  resetBoard(index);
+}
+
+function resetBoard(index) {
+  const component = lastResult.metodo === "sistemas" ? Number($("quadro-variavel").value) : 0;
+  boardLines = linhasDoQuadro(lastResult, index, component, number);
+  $("quadro-demonstracao").replaceChildren();
+  writtenLines = 0;
+}
+
+function playSequence() {
+  stopSequence();
+  if (writtenLines >= boardLines.length) {
+    $("quadro-demonstracao").replaceChildren();
+    writtenLines = 0;
+    writeBoardLines(1);
+  }
+  $("quadro-demonstracao").classList.add("quadro-escrevendo");
+  sequenceTimer = setInterval(() => {
+    if (writtenLines === boardLines.length) {
+      finishBoard();
+    } else {
+      writeBoardLines(writtenLines + 1);
+    }
+  }, 610);
+  updateSequenceButton();
+}
+
+function playSequenceWhenVisible() {
+  const panel = $("calculo-sequencia");
+  const bounds = panel.getBoundingClientRect();
+  const visible = Math.min(bounds.bottom, window.innerHeight) - Math.max(bounds.top, 0);
+  if (visible >= bounds.height / 2) {
+    playSequence();
+    return;
+  }
+
+  const observer = new IntersectionObserver(([entry]) => {
+    if (sequenceObserver === observer && entry.intersectionRatio >= 0.5) playSequence();
+  }, {threshold: 0.5});
+  sequenceObserver = observer;
+  observer.observe(panel);
+}
+
+function selectSequenceStep(index) {
+  stopSequence();
+  showSequenceStep(index);
+  finishBoard();
+}
+
+function setupSequence() {
+  const {linhas, metodo} = lastResult;
+  const end = linhas.length - 1;
+  const autoplay = resultView === "quadro" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  showFinalResult(!autoplay);
+  $("calculo-sequencia").hidden = false;
+  $("quadro-passo-campo").hidden = metodo === "bissecao" || end <= 0;
+  $("quadro-passo-rotulo").textContent = metodo === "newton" ? "Iteração" : "Passo";
+  $("quadro-passo").max = String(Math.max(0, end));
+
+  if (end < 0) {
+    $("calculo-etapa").textContent = metodo === "newton" ? "Aproximação inicial" : "Raiz no extremo";
+    resetBoard(-1);
+  } else {
+    const root = metodo === "bissecao" || metodo === "newton";
+    const first = root ? 0 : metodo === "adams" ? 4 : 1;
+    showSequenceStep(autoplay ? Math.min(first, end) : root ? 0 : end);
+  }
+  if (autoplay) {
+    writeBoardLines(1);
+    updateSequenceButton();
+    playSequenceWhenVisible();
+  } else {
+    finishBoard();
+  }
+}
+
+function selectResultView(view, focus = false) {
+  resultView = view;
+  for (const name of resultViews) {
+    const active = name === view;
+    const tab = $("aba-" + name);
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+    $("painel-" + name).hidden = !active;
+  }
+  if (view === "tabela") finishBoard();
+  if (focus) $("aba-" + view).focus();
+}
+
 function render(result) {
   const detail = result.detalhes;
   const root = "iteracoes" in detail;
+  const showBisection = $("metodo").value === "bissecao" && result.linhas.length > 0;
+  const toleranceStatus = "derivada" in detail
+    ? "Tolerância entre iterações atingida"
+    : "Tolerância atingida";
   $("error-box").hidden = true;
   $("resultado").hidden = false;
-  $("output-status").textContent = result.estado === "iteracoes"
+  $("ver-resultado").hidden = false;
+  setCalculationStatus("done", result.estado === "iteracoes"
     ? "Iteração calculada"
     : result.estado === "exata"
       ? "Raiz exata"
       : result.estado === "convergiu"
-        ? "Tolerância atingida"
-        : "Cálculo concluído";
+        ? toleranceStatus
+        : "Cálculo concluído");
 
   $("result-cards").replaceChildren();
   result.resultado.forEach((value, i) => {
@@ -279,8 +582,9 @@ function render(result) {
   $("table-head").replaceChildren(head);
 
   const rows = document.createDocumentFragment();
-  result.linhas.forEach(line => {
+  result.linhas.forEach((line, index) => {
     const row = element("tr");
+    row.dataset.iteracao = index;
     line.forEach((value, index) => {
       const cell = element("td", number(value));
       if (index === approximation) cell.classList.add("approximation-column");
@@ -289,12 +593,85 @@ function render(result) {
     rows.append(row);
   });
   $("table-body").replaceChildren(rows);
-  $("copiar").disabled = result.linhas.length === 0;
+  const hasRows = result.linhas.length > 0;
+  $("copiar").disabled = !hasRows;
+  $("table-scroll").hidden = !hasRows;
+  $("table-help").hidden = !hasRows;
+  $("table-empty").hidden = hasRows;
   lastResult = {
     colunas: headings.map(([label, symbol]) => symbol ? `${label} (${symbol})` : label),
     linhas: result.linhas,
+    metodo: $("metodo").value,
+    estado: result.estado,
+    quadro: result.quadro,
+    resultado: result.resultado,
+    h: detail.h,
   };
+
+  const variables = lastResult.metodo === "sistemas" ? result.colunas.slice(2) : [];
+  $("quadro-variavel-campo").hidden = variables.length < 2;
+  $("quadro-variavel").replaceChildren(...variables.map((variable, index) => new Option(variable, index)));
+  $("bissecao-visual").hidden = !showBisection;
+  if (showBisection) {
+    const options = result.linhas.map(([iteration], index) => new Option(iteration, index));
+    $("bissecao-iteracao").replaceChildren(...options);
+  }
+  setupSequence();
+  selectResultView(resultView);
 }
+
+$("calculo-reproducao").addEventListener("click", () => {
+  if (sequenceTimer === null) {
+    playSequence();
+  } else {
+    stopSequence();
+    updateSequenceButton();
+  }
+});
+
+$("calculo-final").addEventListener("click", () => {
+  finishBoard();
+  $("result-cards").focus();
+});
+
+$("quadro-passo").addEventListener("input", event => selectSequenceStep(Number(event.target.value)));
+$("quadro-variavel").addEventListener("change", () => selectSequenceStep(sequenceIndex));
+
+$("abas-resultado").addEventListener("click", event => {
+  const tab = event.target.closest("[data-view]");
+  if (tab) selectResultView(tab.dataset.view);
+});
+
+$("abas-resultado").addEventListener("keydown", event => {
+  const current = resultViews.indexOf(resultView);
+  const next = {
+    ArrowRight: (current + 1) % resultViews.length,
+    ArrowLeft: (current + resultViews.length - 1) % resultViews.length,
+    Home: 0,
+    End: resultViews.length - 1,
+  }[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  selectResultView(resultViews[next], true);
+});
+
+$("ver-resultado").addEventListener("click", event => {
+  event.preventDefault();
+  const title = $("result-title");
+  title.focus({preventScroll: true});
+  title.scrollIntoView({block: "start"});
+});
+
+$("bissecao-iteracao").addEventListener("change", event => {
+  selectSequenceStep(Number(event.target.value));
+});
+
+$("table-body").addEventListener("click", event => {
+  const row = event.target.closest("tr[data-iteracao]");
+  if (!row) return;
+  selectSequenceStep(Number(row.dataset.iteracao));
+  selectResultView("quadro", true);
+});
 
 $("metodos").addEventListener("click", event => {
   const button = event.target.closest("[data-metodo]");
@@ -303,8 +680,13 @@ $("metodos").addEventListener("click", event => {
 
 $("exemplo").addEventListener("change", () => {
   const index = $("exemplo").value;
-  if (index !== "") selectExample(Number(index));
-  else refreshAdamsPreview();
+  if (index !== "") {
+    selectExample(Number(index));
+  } else {
+    showExerciseContext(null);
+    invalidate();
+    refreshAdamsPreview();
+  }
 });
 
 for (const id of ["alfa", "iniciais"]) {
@@ -315,11 +697,14 @@ for (const id of ["alfa", "iniciais"]) {
 form.addEventListener("input", event => {
   if (event.target.id === "exemplo") return;
   invalidate();
-  if (event.target.name === "funcao") resetDerivative();
+  if (event.target.name === "funcao") {
+    resetDerivative();
+    refreshFunctionPreview();
+  }
   if (event.target.name === "criterio") visibility();
-  if ($("exemplo").value !== "" && ["funcao", "a", "b", "p0", "alfa"].includes(event.target.name)) {
-    $("exemplo").value = "";
-    if (event.target.name !== "alfa") refreshAdamsPreview();
+  updateExerciseVariation();
+  if (exactSolutionFields.includes(event.target.name) && event.target.name !== "alfa") {
+    refreshAdamsPreview();
   }
 });
 
@@ -366,11 +751,12 @@ form.addEventListener("submit", async event => {
   if ($("calcular").disabled) return;
   invalidate();
   const requestVersion = version;
-  const data = Object.fromEntries(new FormData(form));
+  const data = formInputs();
+  data.quadro = true;
   calculating = true;
   updateCalculateButton();
   $("calcular").textContent = "Calculando…";
-  $("output-status").textContent = "Calculando…";
+  setCalculationStatus("busy", "Calculando…");
 
   try {
     const result = await postCalculation("/api/calcular", data);
@@ -382,7 +768,7 @@ form.addEventListener("submit", async event => {
     $("error-message").textContent = error instanceof TypeError
       ? "Não foi possível conectar à calculadora. Confira se o servidor Python continua aberto."
       : error.message;
-    $("output-status").textContent = "Revise os dados";
+    setCalculationStatus("error", "Revise os dados");
   } finally {
     calculating = false;
     updateCalculateButton();
@@ -416,6 +802,19 @@ async function loadCatalog() {
     $("exemplo").disabled = true;
   }
 }
+
+const mobileMethods = $("metodo-movel");
+for (const item of $("metodos").children) {
+  if (item.classList.contains("nav-group")) {
+    const group = document.createElement("optgroup");
+    group.label = item.textContent;
+    mobileMethods.append(group);
+  } else {
+    const method = item.dataset.metodo;
+    mobileMethods.lastElementChild.append(new Option(methodTitles[method], method));
+  }
+}
+mobileMethods.addEventListener("change", event => chooseMethod(event.target.value));
 
 chooseMethod("bissecao");
 loadCatalog();

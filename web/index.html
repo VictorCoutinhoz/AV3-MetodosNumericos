@@ -6,6 +6,8 @@
   <title>Métodos Numéricos · Calculadora</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
+  <script src="/notacao-quadro.js" defer></script>
+  <script src="/quadro.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -26,71 +28,135 @@
       <button type="button" class="method" data-metodo="sistemas" aria-pressed="false"><span class="method-number" aria-hidden="true">7</span><span>Runge-Kutta <small>Sistemas</small></span></button>
       <button type="button" class="method" data-metodo="adams" aria-pressed="false"><span class="method-number" aria-hidden="true">8</span><span>Adams-Bashforth <small>4ª ordem</small></span></button>
     </nav>
+    <div class="mobile-method">
+      <label for="metodo-movel">Método</label>
+      <select id="metodo-movel"></select>
+    </div>
   </aside>
 
   <main>
+    <header class="method-header">
+      <h1 id="method-title">Método da Bisseção</h1>
+      <div id="method-rule" class="method-rule" role="math"></div>
+    </header>
     <div class="workspace">
-      <section class="panel input-panel" aria-labelledby="method-title">
-        <h1 id="method-title">Método da Bisseção</h1>
+      <section class="panel input-panel" aria-labelledby="input-title">
+        <h2 id="input-title">Dados do cálculo</h2>
         <form id="formulario">
-          <input type="hidden" name="metodo" id="metodo" value="bissecao">
-          <div class="field example-field">
-            <label for="exemplo">Exercícios</label>
-            <select id="exemplo"><option value="">Selecione um exercício…</option></select>
-          </div>
-          <div class="field"><label for="funcao" id="funcao-label">Função f(x)</label><textarea id="funcao" name="funcao" rows="2" required spellcheck="false" placeholder="sqrt(x) - cos(x)"></textarea><p id="function-help" class="field-help" hidden></p></div>
-          <div id="intervalo-fields" class="field-grid"><div class="field"><label for="a">Início do intervalo · a</label><input id="a" name="a" type="text" inputmode="decimal" required placeholder="0" autocomplete="off"></div><div class="field"><label for="b">Fim do intervalo · b</label><input id="b" name="b" type="text" inputmode="decimal" required placeholder="1" autocomplete="off"></div></div>
-          <div id="newton-fields" hidden>
-            <div class="field">
-              <button id="derivar" class="secondary" type="button">Calcular derivada</button>
-              <div id="derivative-preview" class="formula-preview" aria-live="polite" hidden></div>
-              <p id="derivative-error" class="field-error" role="alert" hidden></p>
-            </div>
-            <div class="field">
-              <label for="p0">Aproximação inicial · p₀</label>
-              <input id="p0" name="p0" type="text" inputmode="decimal" placeholder="1" autocomplete="off">
-            </div>
-          </div>
-          <div id="raiz-fields">
-            <fieldset class="criterion"><legend>Quando parar?</legend><div class="segmented"><label><input type="radio" name="criterio" value="iteracoes" checked><span>Até uma iteração · pₙ</span></label><label><input type="radio" name="criterio" value="tolerancia"><span>Por tolerância · TOL</span></label></div></fieldset>
-            <div id="iteracoes-field" class="field">
-              <label for="iteracoes">Iteração desejada · n</label>
-              <input id="iteracoes" name="iteracoes" type="text" inputmode="numeric" value="3" required autocomplete="off">
-            </div>
-            <div id="tolerancia-fields" class="field-grid" hidden><div class="field"><label for="tolerancia">Tolerância · TOL</label><input id="tolerancia" name="tolerancia" value="10^-2" type="text" autocomplete="off"></div><div class="field"><label for="limite">Máximo de iterações</label><input id="limite" name="limite" value="1000" type="text" inputmode="numeric" autocomplete="off"></div></div>
-          </div>
-          <div id="edo-fields" hidden>
-            <div class="field-grid">
-              <div class="field">
-                <label id="alfa-label" for="alfa">Condição inicial · y(a)</label>
-                <input id="alfa" name="alfa" type="text" placeholder="0.5" autocomplete="off">
-              </div>
-              <div class="field">
-                <label for="h">Tamanho do passo · h</label>
-                <input id="h" name="h" type="text" inputmode="decimal" placeholder="0.2" autocomplete="off">
+          <div class="form-fields">
+            <input type="hidden" name="metodo" id="metodo" value="bissecao">
+            <div class="field example-field">
+              <label for="exemplo">Exercícios</label>
+              <select id="exemplo" aria-describedby="exercicio-pagina exercicio-nota"><option value="">Selecione um exercício…</option></select>
+              <div id="exercicio-contexto" class="exercise-context" hidden>
+                <p id="exercicio-pagina" class="exercise-page" hidden></p>
+                <p id="exercicio-nota" hidden></p>
+                <p id="exercicio-variacao" class="exercise-variation" role="status"></p>
               </div>
             </div>
-            <p id="system-initial-help" class="field-help" hidden>Separe os valores iniciais por ponto e vírgula, na ordem das equações.</p>
+            <div class="field">
+              <label for="funcao" id="funcao-label">Função f(x)</label>
+              <textarea id="funcao" name="funcao" rows="2" required spellcheck="false" aria-describedby="function-help" placeholder="sqrt(x) - cos(x)"></textarea>
+              <div id="funcao-previa" class="function-notation" role="group" aria-label="Prévia matemática da função" hidden></div>
+              <p id="function-help" class="field-help" hidden></p>
+            </div>
+            <div id="intervalo-fields" class="field-grid"><div class="field"><label for="a">Início do intervalo · a</label><input id="a" name="a" type="text" inputmode="decimal" required placeholder="0" autocomplete="off"></div><div class="field"><label for="b">Fim do intervalo · b</label><input id="b" name="b" type="text" inputmode="decimal" required placeholder="1" autocomplete="off"></div></div>
+            <div id="newton-fields" hidden>
+              <div class="field">
+                <button id="derivar" class="secondary" type="button">Calcular derivada</button>
+                <div id="derivative-preview" class="formula-preview" aria-live="polite" hidden></div>
+                <p id="derivative-error" class="field-error" role="alert" hidden></p>
+              </div>
+              <div class="field">
+                <label for="p0">Aproximação inicial · p₀</label>
+                <input id="p0" name="p0" type="text" inputmode="decimal" placeholder="1" autocomplete="off">
+              </div>
+            </div>
+            <div id="raiz-fields">
+              <fieldset class="criterion"><legend>Quando parar?</legend><div class="segmented"><label><input type="radio" name="criterio" value="iteracoes" checked><span>Até uma iteração · pₙ</span></label><label><input type="radio" name="criterio" value="tolerancia"><span>Por tolerância · TOL</span></label></div></fieldset>
+              <div id="iteracoes-field" class="field">
+                <label for="iteracoes">Iteração desejada · n</label>
+                <input id="iteracoes" name="iteracoes" type="text" inputmode="numeric" value="3" required autocomplete="off">
+              </div>
+              <div id="tolerancia-fields" class="field-grid" hidden><div class="field"><label for="tolerancia">Tolerância · TOL</label><input id="tolerancia" name="tolerancia" value="10^-2" type="text" autocomplete="off"></div><div class="field"><label for="limite">Máximo de iterações</label><input id="limite" name="limite" value="1000" type="text" inputmode="numeric" autocomplete="off"></div></div>
+            </div>
+            <div id="edo-fields" hidden>
+              <div class="field-grid">
+                <div class="field">
+                  <label id="alfa-label" for="alfa">Condição inicial · y(a)</label>
+                  <input id="alfa" name="alfa" type="text" placeholder="0.5" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="h">Tamanho do passo · h</label>
+                  <input id="h" name="h" type="text" inputmode="decimal" placeholder="0.2" autocomplete="off">
+                </div>
+              </div>
+              <p id="system-initial-help" class="field-help" hidden>Separe os valores iniciais por ponto e vírgula, na ordem das equações.</p>
+            </div>
+            <div id="adams-fields" class="field" hidden>
+              <label for="iniciais">Valores w₁; w₂; w₃ <span>opcional</span></label>
+              <input id="iniciais" name="iniciais" type="text" placeholder="Deixe vazio para calcular com RK4" autocomplete="off">
+              <p class="field-help">Separe por ponto e vírgula. São necessários pelo menos 4 passos.</p>
+              <div id="adams-preview" class="formula-preview adams-preview" aria-live="polite" hidden></div>
+            </div>
           </div>
-          <div id="adams-fields" class="field" hidden>
-            <label for="iniciais">Valores w₁; w₂; w₃ <span>opcional</span></label>
-            <input id="iniciais" name="iniciais" type="text" placeholder="Deixe vazio para calcular com RK4" autocomplete="off">
-            <p class="field-help">Separe por ponto e vírgula. São necessários pelo menos 4 passos.</p>
-            <div id="adams-preview" class="formula-preview adams-preview" aria-live="polite" hidden></div>
+          <div class="form-actions">
+            <button id="calcular" class="primary" type="submit">Calcular aproximação</button>
+            <a id="ver-resultado" class="result-shortcut" href="#result-title" hidden>Ver resultado</a>
+            <p class="form-footnote">Aceita expressões como <code>10^-2</code>, <code>pi/2</code> e <code>sqrt(x)</code>.</p>
           </div>
-          <button id="calcular" class="primary" type="submit">Calcular aproximação</button>
-          <p class="form-footnote">Aceita expressões como <code>10^-2</code>, <code>pi/2</code> e <code>sqrt(x)</code>.</p>
         </form>
       </section>
 
       <section class="output-panel" aria-labelledby="result-title">
-        <div class="output-top"><h2 id="result-title">Resultado</h2><span id="output-status" class="calculation-status" role="status">Aguardando cálculo</span></div>
+        <div class="output-top"><h2 id="result-title" tabindex="-1">Resultado</h2><span id="output-status" class="calculation-status" role="status" data-state="idle">Aguardando cálculo</span></div>
+        <p id="result-guide" class="result-guide"></p>
         <div id="error-box" role="alert" class="error-box" hidden><strong>Confira os dados</strong><p id="error-message"></p></div>
-        <div id="resultado" hidden aria-live="polite">
-          <div id="result-cards" class="result-cards"></div>
-          <dl id="result-details" class="result-details"></dl>
-          <div class="table-heading"><h3 id="table-title">Iterações</h3><button id="copiar" class="text-button" type="button">Copiar tabela</button></div>
-          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="table-title"><table><thead id="table-head"></thead><tbody id="table-body"></tbody></table></div>
+        <div id="resultado" hidden>
+          <div id="abas-resultado" class="result-tabs" role="tablist" aria-label="Visualização do resultado">
+            <button id="aba-quadro" type="button" role="tab" aria-controls="painel-quadro" aria-selected="true" data-view="quadro">Resolução</button>
+            <button id="aba-tabela" type="button" role="tab" aria-controls="painel-tabela" aria-selected="false" data-view="tabela" tabindex="-1">Tabela</button>
+          </div>
+          <div id="painel-quadro" role="tabpanel" aria-labelledby="aba-quadro">
+            <section id="calculo-sequencia" class="calculation-sequence" aria-labelledby="calculo-titulo" hidden>
+              <div class="calculation-sequence-heading">
+                <h3 id="calculo-titulo">Resolução no quadro</h3>
+                <span id="calculo-etapa"></span>
+              </div>
+              <progress id="calculo-progresso" value="0" max="1" aria-label="Progresso da escrita"></progress>
+              <div id="quadro-demonstracao" class="quadro-demonstracao"></div>
+              <div id="quadro-passo-campo" class="board-step" hidden>
+                <label id="quadro-passo-rotulo" for="quadro-passo">Passo</label>
+                <input id="quadro-passo" type="range" min="0" step="1">
+              </div>
+              <label id="quadro-variavel-campo" class="board-variable" for="quadro-variavel" hidden>Variável <select id="quadro-variavel"></select></label>
+              <div class="calculation-sequence-actions">
+                <button id="calculo-reproducao" class="secondary" type="button">Escrever</button>
+                <button id="calculo-final" class="text-button" type="button">Ver resultado final</button>
+              </div>
+            </section>
+            <div id="result-cards" class="result-cards" tabindex="-1" role="group" aria-label="Resultado final"></div>
+            <dl id="result-details" class="result-details"></dl>
+            <section id="bissecao-visual" class="bisection-visual" aria-labelledby="bissecao-titulo" hidden>
+              <div class="bisection-heading">
+                <h3 id="bissecao-titulo">Bisseção passo a passo</h3>
+                <label for="bissecao-iteracao">Iteração <select id="bissecao-iteracao"></select></label>
+              </div>
+              <div id="bissecao-reta" class="bisection-track" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <div class="bisection-values">
+                <span id="bissecao-a"></span><strong id="bissecao-p"></strong><span id="bissecao-b"></span>
+              </div>
+              <p id="bissecao-resumo"></p>
+            </section>
+          </div>
+          <div id="painel-tabela" role="tabpanel" aria-labelledby="aba-tabela" hidden>
+            <div class="table-heading"><h3 id="table-title">Iterações</h3><button id="copiar" class="text-button" type="button">Copiar tabela</button></div>
+            <p id="table-help" class="table-help">Selecione uma linha para abrir a etapa no quadro.</p>
+            <p id="table-empty" class="table-help" hidden>A raiz foi encontrada sem iterações.</p>
+            <div id="table-scroll" class="table-scroll" tabindex="0" role="region" aria-labelledby="table-title"><table><thead id="table-head"></thead><tbody id="table-body"></tbody></table></div>
+          </div>
         </div>
       </section>
     </div>

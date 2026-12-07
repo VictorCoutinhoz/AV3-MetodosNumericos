@@ -1,7 +1,7 @@
 from math import isfinite
 
 
-def runge_kutta_4ordem(funcao, a, b, alfa, n, historico=None):
+def runge_kutta_4ordem(funcao, a, b, alfa, n, historico=None, *, quadro=None):
     # Runge-Kutta de quarta ordem: intervalo [a, b], y(a) = alfa, n passos.
     if not all(isfinite(valor) for valor in (a, b, alfa)) or a >= b:
         raise ValueError("Use valores finitos e um intervalo com a < b.")
@@ -43,6 +43,8 @@ def runge_kutta_4ordem(funcao, a, b, alfa, n, historico=None):
         # Passo 5: salva a aproximação para a tabela.
         if historico is not None:
             historico.append((i, t, w))
+        if quadro is not None:
+            quadro.append((k1, k2, k3, k4))
 
     # Passo 6: encerra e devolve a aproximação em b.
     return w

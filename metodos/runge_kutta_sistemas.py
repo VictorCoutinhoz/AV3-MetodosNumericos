@@ -1,7 +1,7 @@
 from math import isfinite
 
 
-def runge_kutta_sistemas(funcoes, a, b, alfa, n, historico=None):
+def runge_kutta_sistemas(funcoes, a, b, alfa, n, historico=None, *, quadro=None):
     # yj' = fj(t, y1, ..., ym); alfa contém os m valores iniciais.
     m = len(funcoes)
     if m == 0 or len(alfa) != m:
@@ -51,5 +51,7 @@ def runge_kutta_sistemas(funcoes, a, b, alfa, n, historico=None):
             raise ValueError("Runge-Kutta produziu uma aproximação não finita.")
         if historico is not None:
             historico.append((i, t, *w))
+        if quadro is not None:
+            quadro.append((k1, k2, k3, k4))
 
     return w

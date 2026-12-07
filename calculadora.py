@@ -1,9 +1,10 @@
 """Converte os campos da interface e reutiliza os algoritmos do projeto."""
+import ast
 import math
 import re
 
 from expressoes.derivada import calcular_derivada
-from expressoes.funcoes import ler_funcao, ler_valor
+from expressoes.funcoes import analisar, ler_funcao, ler_valor
 from expressoes.notacao import derivada_mathml, solucao_mathml, valor_inicial_mathml
 from metodos.adams_bashforth_4ordem import adams_bashforth_4ordem
 from metodos.bissecao import bissecao
@@ -28,22 +29,24 @@ METODOS = {
 MAX_PASSOS = 5000
 
 
-def normalizar(expressao):
+def normalizar(expressao, *, decimal_com_virgula=False):
     texto = str(expressao).strip()
     if not texto or len(texto) > 2000:
         raise ValueError("Informe uma expressão com até 2000 caracteres.")
+    if decimal_com_virgula:
+        texto = texto.replace(",", ".")
     for antes, depois in {"−": "-", "–": "-", "×": "*", "·": "*", "π": "pi",
                           "²": "^2", "³": "^3", "⁴": "^4"}.items():
         texto = texto.replace(antes, depois)
     texto = re.sub(r"√\s*\(", "sqrt(", texto)
     texto = re.sub(r"√\s*([a-zA-Z]\w*|\d+(?:\.\d+)?)", r"sqrt(\1)", texto)
-    texto = re.sub(r"(?<=\d)[ \t]*(?=\()", "*", texto)
+    texto = re.sub(r"(?<=\d)[ \t]*(?=\(|pi\b)", "*", texto)
     texto = re.sub(r"(?<=\))[ \t]*(?=[(a-zA-Z0-9])", "*", texto)
     return texto
 
 
 def valor(entrada):
-    return ler_valor(normalizar(entrada).replace(",", "."))
+    return ler_valor(normalizar(entrada, decimal_com_virgula=True))
 
 
 def inteiro(entrada, nome, limite=MAX_PASSOS):
@@ -86,9 +89,72 @@ def notacao_adams(dados):
     valores.extend(enumerate(partes, start=1))
     return {
         "exata": solucao_mathml(normalizar(exata)) if exata and exata.strip() else None,
-        "iniciais": [valor_inicial_mathml(normalizar(parte).replace(",", "."), indice)
+        "iniciais": [valor_inicial_mathml(normalizar(parte, decimal_com_virgula=True), indice)
                      for indice, parte in valores],
     }
+
+
+def _curva_exata(entrada, dimensao, a, b):
+    expressoes = [entrada] if isinstance(entrada, str) else entrada
+    if not isinstance(expressoes, list) or len(expressoes) != dimensao:
+        return None
+    if not all(isinstance(texto, str) for texto in expressoes):
+        return None
+
+    try:
+        funcoes = [ler_funcao(normalizar(texto), ("t",)) for texto in expressoes]
+        # A referência usa uma malha própria para mostrar a curva mesmo com poucos passos.
+        malha = [a + (b-a) * (i/160) for i in range(160)] + [b]
+        return [[t, *(funcao(t) for funcao in funcoes)] for t in malha]
+    except (ValueError, ArithmeticError, RecursionError):
+        return None
+
+
+def _expressoes_canonicas(expressoes, variaveis):
+    try:
+        return [ast.unparse(analisar(texto, variaveis)).replace("**", "^") for texto in expressoes]
+    except RecursionError:
+        return expressoes
+
+
+def _expressoes_do_sistema(expressao):
+    expressoes = [linha.strip() for linha in expressao.splitlines() if linha.strip()]
+    if not 1 <= len(expressoes) <= 20:
+        raise ValueError("Informe entre 1 e 20 equações, uma por linha.")
+    return expressoes, tuple(f"y{i+1}" for i in range(len(expressoes)))
+
+
+def notacao_funcao(dados):
+    if not isinstance(dados, dict) or not isinstance(dados.get("funcao"), str):
+        raise ValueError("Informe a função como texto.")
+    chave = dados.get("metodo")
+    if chave not in METODOS:
+        raise ValueError("Selecione um método válido.")
+
+    try:
+        expressao = normalizar(dados["funcao"])
+        if chave == "sistemas":
+            expressoes, componentes = _expressoes_do_sistema(expressao)
+            variaveis = ("t", *componentes)
+            prefixos = [f"{nome}′" for nome in componentes]
+        else:
+            expressoes = [expressao]
+            variaveis = ("x",) if chave in ("bissecao", "newton") else ("t", "y")
+            prefixos = [f"f({', '.join(variaveis)})"]
+        canonicas = _expressoes_canonicas(expressoes, variaveis)
+    except ValueError:
+        # O formulário pode pedir a prévia no meio da digitação.
+        return {"linhas": []}
+
+    return {"linhas": [f"{prefixo} = {texto}" for prefixo, texto in zip(prefixos, canonicas)]}
+
+
+def _registrar_quadro(resposta, etapas, expressoes, variaveis):
+    if etapas is not None:
+        resposta["quadro"] = {
+            "expressoes": _expressoes_canonicas(expressoes, variaveis),
+            "etapas": etapas,
+        }
 
 
 def calcular(dados):
@@ -100,6 +166,7 @@ def calcular(dados):
     nome, metodo = METODOS[chave]
     expressao = normalizar(dados.get("funcao", ""))
     historico, detalhes = [], {}
+    etapas = [] if dados.get("quadro") is True else None
     resposta = {"metodo": nome, "detalhes": detalhes, "linhas": historico}
 
     if chave in ("bissecao", "newton"):
@@ -120,11 +187,13 @@ def calcular(dados):
             resposta["colunas"] = ["i", "a", "b", "pᵢ", "f(pᵢ)", "(b − a)/2"]
             resposta["linhas"] = [list(linha) + [(linha[2]-linha[1])/2] for linha in historico]
             detalhes["intervalo"] = [a, b]
+            _registrar_quadro(resposta, etapas, [expressao], ("x",))
         else:
             p0 = valor(dados.get("p0", ""))
             derivada, texto = calcular_derivada(expressao)
             resultado = metodo(funcao, derivada, p0, tolerancia, limite, historico,
-                               iteracoes_fixas=fixas)
+                               iteracoes_fixas=fixas, quadro=etapas)
+            _registrar_quadro(resposta, etapas, [expressao, texto], ("x",))
             resposta["colunas"] = ["i", "p anterior", "pᵢ", "f(pᵢ)", "|pᵢ − pᵢ₋₁|"]
             resposta["linhas"] = [list(linha) + [abs(linha[2]-linha[1])] for linha in historico]
             detalhes["derivada"] = texto
@@ -141,20 +210,18 @@ def calcular(dados):
     if a >= b or h <= 0:
         raise ValueError("Use a < b e um passo h positivo.")
     quantidade = (b-a)/h
-    if not math.isfinite(quantidade) or not 1 <= quantidade <= MAX_PASSOS:
+    n = round(quantidade) if math.isfinite(quantidade) else 0
+    if not 1 <= n <= MAX_PASSOS:
         raise ValueError(f"Escolha h para obter entre 1 e {MAX_PASSOS} passos.")
-    n = round(quantidade)
     if not math.isclose(quantidade, n, rel_tol=0, abs_tol=1e-9):
         raise ValueError("O passo h deve dividir o intervalo em partes iguais.")
     if chave == "sistemas":
-        expressoes = [linha.strip() for linha in expressao.splitlines() if linha.strip()]
+        expressoes, variaveis = _expressoes_do_sistema(expressao)
         m = len(expressoes)
-        if not 1 <= m <= 20:
-            raise ValueError("Informe entre 1 e 20 equações, uma por linha.")
-        variaveis = tuple(f"y{j+1}" for j in range(m))
         funcoes = [ler_funcao(texto, ("t", *variaveis)) for texto in expressoes]
         alfa = [valor(dados.get("alfa", ""))] if m == 1 else lista_valores(dados.get("alfa", ""))
-        resultado = metodo(funcoes, a, b, alfa, n, historico)
+        resultado = metodo(funcoes, a, b, alfa, n, historico, quadro=etapas)
+        _registrar_quadro(resposta, etapas, expressoes, ("t", *variaveis))
         resposta["colunas"] = ["i", "t", *variaveis]
         rotulos = [f"{v}({b:g})" for v in variaveis]
     else:
@@ -163,12 +230,16 @@ def calcular(dados):
         if chave == "adams":
             iniciais = str(dados.get("iniciais", "")).strip()
             resultado = metodo(funcao, a, b, alfa, n, historico,
-                               lista_valores(iniciais) if iniciais else None)
+                               lista_valores(iniciais) if iniciais else None, quadro=etapas)
         else:
-            resultado = metodo(funcao, a, b, alfa, n, historico)
+            resultado = metodo(funcao, a, b, alfa, n, historico, quadro=etapas)
+        _registrar_quadro(resposta, etapas, [expressao], ("t", "y"))
         resultado = [resultado]
         resposta["colunas"] = ["i", "t", "y ≈ w"]
         rotulos = [f"y({b:g})"]
     detalhes.update(passos=n, h=(b-a)/n, intervalo=[a, b])
     resposta.update(resultado=resultado, rotulos=rotulos, estado="concluido", expressao=expressao)
+    curva = _curva_exata(dados.get("exata"), len(resultado), a, b)
+    if curva is not None:
+        resposta["curva_exata"] = curva
     return resposta
