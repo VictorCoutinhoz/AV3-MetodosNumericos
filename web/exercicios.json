@@ -399,7 +399,6 @@
       "b": "1",
       "alfa": "-0.4; -0.6",
       "h": "0.1",
-      "nota": "Use y₁ = y e y₂ = y′. As soluções exatas foram deduzidas da equação e das condições iniciais. As notas trazem os valores exatos em tabela. A referência impressa para y′(1) difere da expressão exata.",
       "exata": [
         "exp(2*t)*(sin(t)-2*cos(t))/5",
         "exp(2*t)*(4*sin(t)-3*cos(t))/5"

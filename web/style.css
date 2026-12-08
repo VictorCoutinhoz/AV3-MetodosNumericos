@@ -11,6 +11,7 @@
   --alert: #A35721;
   --muted: #536358;
   --line: #C7D2C9;
+  --control-border: #758774;
   --mono: Consolas, "Liberation Mono", monospace;
   --sans: "Segoe UI", Arial, sans-serif;
 }
@@ -139,8 +140,7 @@ select:focus-visible, .table-scroll:focus-visible {
 
 .method.active {
   background: #B5C6AC20;
-  border-color: #B5C6AC55;
-  box-shadow: inset 3px 0 var(--gold);
+  border-color: var(--surface);
   color: var(--paper);
   font-weight: 600;
 }
@@ -282,7 +282,7 @@ h2 {
 
 input[type=text], textarea, select {
   width: 100%;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-border);
   border-radius: 8px;
   background: var(--paper);
   color: var(--ink);
@@ -299,7 +299,6 @@ textarea {
   resize: vertical;
   min-height: 72px;
   padding: 12px;
-  border-left: 2px solid var(--accent);
   background: var(--raised);
 }
 
@@ -473,24 +472,30 @@ input::placeholder, textarea::placeholder {
 
 .result-tabs {
   display: flex;
-  gap: 18px;
+  gap: 8px;
   margin-top: 14px;
   border-bottom: 1px solid var(--line);
 }
 
 .result-tabs button {
-  border: 0;
-  border-bottom: 3px solid transparent;
+  border: 1px solid transparent;
+  border-radius: 6px 6px 0 0;
   background: transparent;
   color: var(--muted);
   min-height: 44px;
-  padding: 6px 4px;
+  padding: 6px 12px;
   font-weight: 600;
 }
 
+.result-tabs button:hover {
+  background: var(--canvas);
+}
+
 .result-tabs button[aria-selected="true"] {
-  border-bottom-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--line);
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .board-step,
@@ -699,7 +704,6 @@ input::placeholder, textarea::placeholder {
   margin-top: 20px;
   padding: 14px 16px;
   border: 1px solid var(--line);
-  border-inline-start: 3px solid var(--rule);
   border-radius: 8px;
   background: var(--raised);
 }
@@ -751,7 +755,7 @@ input::placeholder, textarea::placeholder {
   border-radius: 6px;
   background: var(--display);
   color: var(--paper);
-  font: 14px/1.6 var(--mono);
+  font: clamp(15px, 1.2vw, 17px)/1.4 var(--mono);
   overflow-wrap: anywhere;
 }
 
@@ -760,6 +764,8 @@ input::placeholder, textarea::placeholder {
   padding-block: 2px;
   overflow-x: auto;
   overflow-y: hidden;
+  scrollbar-color: var(--surface) transparent;
+  scrollbar-width: thin;
 }
 
 .quadro-linha mtext {
@@ -767,7 +773,13 @@ input::placeholder, textarea::placeholder {
 }
 
 .quadro-linha + .quadro-linha {
-  margin-top: 6px;
+  margin-top: 4px;
+}
+
+.quadro-linha + .quadro-conclusao {
+  border-top: 1px solid color-mix(in srgb, var(--paper) 22%, transparent);
+  margin-top: 8px;
+  padding-top: 8px;
 }
 
 .quadro-conclusao {
@@ -908,8 +920,8 @@ th {
   top: 0;
   background: var(--raised);
   color: var(--ink);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   line-height: 1.35;
   vertical-align: top;
   z-index: 1;
@@ -953,7 +965,8 @@ tbody tr[aria-current="true"] {
 }
 
 tbody tr[aria-current="true"] td:first-child {
-  box-shadow: inset 3px 0 var(--accent);
+  color: var(--accent);
+  font-weight: 700;
 }
 
 .approximation-column {
