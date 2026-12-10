@@ -10,8 +10,8 @@ def newton(funcao, derivada, p0, tolerancia=1e-6, max_iteracoes=1000, historico=
     if not isinstance(max_iteracoes, int) or max_iteracoes <= 0:
         raise ValueError("O número máximo de iterações deve ser inteiro positivo.")
 
-    # iteracao conta as voltas. max_iteracoes, o N0 do material, limita as tentativas
-    # porque os chutes podem se afastar da raiz.
+    # iteracao conta as voltas a partir de 1. (Passos 1, 2 e 5)
+    # max_iteracoes, o N0 do material, limita as tentativas porque os chutes podem se afastar da raiz.
     for iteracao in range(1, max_iteracoes + 1):
         # fp0 é o valor da função no chute atual, f(p0).
         fp0 = funcao(p0)
@@ -27,7 +27,8 @@ def newton(funcao, derivada, p0, tolerancia=1e-6, max_iteracoes=1000, historico=
         # Confiro a derivada antes da divisão. Se ela valer zero, a conta de Newton não pode continuar.
         if dp0 == 0:
             raise ValueError(f"Derivada nula na iteração {iteracao}. Escolha outra aproximação inicial.")
-        # p é o próximo chute. Ele fica onde a reta que toca a curva em p0, com inclinação dp0, corta o eixo x.
+        # p é o próximo chute. (Passo 3)
+        # Ele fica onde a reta que toca a curva em p0, com inclinação dp0, corta o eixo x.
         p = p0 - fp0 / dp0
         if not isfinite(p):
             raise ValueError("Newton produziu uma aproximação não finita.")
@@ -45,14 +46,14 @@ def newton(funcao, derivada, p0, tolerancia=1e-6, max_iteracoes=1000, historico=
         # Se p ficou igual a p0, o computador não consegue mais mudar o chute.
         if p == p0:
             raise ValueError("Newton não avançou: limite da precisão disponível.")
-        # tolerancia é o limite para a diferença entre dois chutes seguidos.
+        # tolerancia é o limite para a diferença entre dois chutes seguidos. (Passo 4)
         # Se a questão pede uma volta específica, ativo iteracoes_fixas e sigo até ela ou até achar uma raiz exata.
         if not iteracoes_fixas and abs(p - p0) < tolerancia:
             return p
-        # O chute novo passa a ser o ponto de partida da próxima volta.
+        # O chute novo passa a ser o ponto de partida da próxima volta. (Passo 6)
         p0 = p
     # Com iteracoes_fixas, max_iteracoes é a volta pedida, e devolvo o chute calculado nela.
     if iteracoes_fixas:
         return p
-    # Se as voltas acabaram antes de atingir a tolerância, aviso que o método falhou.
+    # Se as voltas acabaram antes de atingir a tolerância, aviso que o método falhou. (Passo 7)
     raise ValueError(f"O método falhou após {max_iteracoes} iterações. N0 = {max_iteracoes}.")

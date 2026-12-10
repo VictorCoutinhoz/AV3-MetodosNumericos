@@ -19,7 +19,7 @@ def bissecao(funcao, a, b, tolerancia=1e-6, max_iteracoes=1000, historico=None,
             raise ValueError("A função deve retornar valores finitos no intervalo.")
         return valor
 
-    # fa é f(a) e fb é f(b). Se um deles der zero, a ponta correspondente já é a raiz.
+    # fa é f(a) e fb é f(b). Se um deles der zero, a ponta correspondente já é a raiz. (Passo 1)
     fa, fb = avaliar(a), avaliar(b)
     if fa == 0:
         return a
@@ -30,15 +30,16 @@ def bissecao(funcao, a, b, tolerancia=1e-6, max_iteracoes=1000, historico=None,
     if (fa > 0) == (fb > 0):
         raise ValueError("A função deve ter sinais opostos nos extremos.")
 
-    # iteracao conta as voltas a partir de 1. max_iteracoes é o limite de voltas, o N0 do material.
+    # iteracao conta as voltas a partir de 1. (Passos 1, 2 e 5)
+    # max_iteracoes é o limite de voltas, o N0 do material.
     for iteracao in range(1, max_iteracoes + 1):
-        # meio é o ponto entre a e b, e fm é f(meio). Na terceira volta, meio é o p₃.
+        # meio é o ponto entre a e b, e fm é f(meio). Na terceira volta, meio é o p₃. (Passo 3)
         meio = a / 2 + b / 2
         fm = avaliar(meio)
         # historico guarda uma linha por volta com o número da volta, as pontas, o meio e f(meio).
         if historico is not None:
             historico.append((iteracao, a, b, meio, fm))
-        # Do meio até a raiz, a distância é no máximo (b - a) / 2.
+        # Do meio até a raiz, a distância é no máximo (b - a) / 2. (Passo 4)
         # tolerancia é o limite pedido para essa distância. Se fm der zero, achei a raiz.
         # Com iteracoes_fixas ligado, não paro pela tolerância, porque quero chegar à volta pedida.
         if fm == 0 or (not iteracoes_fixas and (b - a) / 2 < tolerancia):
@@ -46,7 +47,7 @@ def bissecao(funcao, a, b, tolerancia=1e-6, max_iteracoes=1000, historico=None,
         # Se o meio ficou igual a uma das pontas, o computador não consegue mais dividir o intervalo.
         if meio == a or meio == b:
             raise ValueError("A tolerância excede a precisão disponível.")
-        # Se o sinal mudou de a até o meio, continuo procurando nessa metade.
+        # Se o sinal mudou de a até o meio, continuo procurando nessa metade. (Passo 6)
         # Se não mudou, continuo do meio até b.
         if (fa > 0) != (fm > 0):
             b = meio
@@ -57,5 +58,5 @@ def bissecao(funcao, a, b, tolerancia=1e-6, max_iteracoes=1000, historico=None,
     # Nesse caso, max_iteracoes é a volta pedida, e devolvo o meio calculado nela.
     if iteracoes_fixas:
         return meio
-    # Se as voltas acabaram antes de atingir a tolerância, aviso que o método falhou.
+    # Se as voltas acabaram antes de atingir a tolerância, aviso que o método falhou. (Passo 7)
     raise ValueError(f"O método falhou após {max_iteracoes} iterações. N0 = {max_iteracoes}.")

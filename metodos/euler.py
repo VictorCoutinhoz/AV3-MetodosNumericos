@@ -9,7 +9,7 @@ def euler(funcao, a, b, alfa, n, historico=None, *, quadro=None):
     if type(n) is not int or n <= 0:
         raise ValueError("N deve ser um inteiro positivo.")
 
-    # n diz quantos passos vou dar. h é quanto avanço no intervalo a cada passo.
+    # n diz quantos passos vou dar. h é quanto avanço no intervalo a cada passo. (Passo 1)
     h = (b - a) / n
     if not isfinite(h) or h <= 0:
         raise ValueError("Não foi possível calcular um passo finito e positivo.")
@@ -21,10 +21,10 @@ def euler(funcao, a, b, alfa, n, historico=None, *, quadro=None):
     if historico is not None:
         historico.append((0, t, w))
 
-    # i conta os passos a partir de 1. proximo_t é o ponto onde termina o passo i.
+    # i conta os passos a partir de 1. proximo_t é o ponto onde termina o passo i. (Passo 2)
     # No último passo uso b direto, para o arredondamento não deixar t um pouco antes ou depois do fim.
     for i in range(1, n + 1):
-        # funcao é a fórmula de y' do exercício. Ela dá a inclinação no ponto atual.
+        # funcao é a fórmula de y' do exercício. Ela dá a inclinação no ponto atual. (Passo 3)
         inclinacao = funcao(t, w)
         if not isfinite(inclinacao):
             raise ValueError("A função deve retornar valores finitos.")
@@ -37,11 +37,12 @@ def euler(funcao, a, b, alfa, n, historico=None, *, quadro=None):
         t = proximo_t
         if not isfinite(w):
             raise ValueError("Euler produziu uma aproximação não finita.")
+        # Guardo t e w deste passo para a tabela. (Passo 4)
         if historico is not None:
             historico.append((i, t, w))
         # quadro guarda a inclinação usada de cada passo.
         if quadro is not None:
             quadro.append((inclinacao,))
 
-    # Depois dos n passos, w é a aproximação de y no fim do intervalo.
+    # Depois dos n passos, w é a aproximação de y no fim do intervalo. (Passo 5)
     return w
