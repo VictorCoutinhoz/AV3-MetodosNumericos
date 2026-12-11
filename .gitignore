@@ -44,6 +44,9 @@ dist/
 .vscode/
 .idea/
 
+# Configuracoes locais do Claude Code
+.claude/
+
 # Arquivos do sistema operacional
 .DS_Store
 Thumbs.db
