@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from calculadora import calcular, derivar, notacao_adams, notacao_funcao
+from meus_exercicios import excluir, listar, salvar
 
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -18,7 +19,8 @@ ARQUIVOS = {"/": ("index.html", "text/html"),
             "/exercicios.json": ("exercicios.json", "application/json"),
             "/favicon.svg": ("favicon.svg", "image/svg+xml")}
 OPERACOES = {"/api/calcular": calcular, "/api/derivar": derivar,
-             "/api/notacao-adams": notacao_adams, "/api/notacao-funcao": notacao_funcao}
+             "/api/notacao-adams": notacao_adams, "/api/notacao-funcao": notacao_funcao,
+             "/api/exercicios/salvar": salvar, "/api/exercicios/excluir": excluir}
 
 
 class InterfaceHandler(BaseHTTPRequestHandler):
@@ -35,8 +37,26 @@ class InterfaceHandler(BaseHTTPRequestHandler):
         conteudo = json.dumps(dados, ensure_ascii=False, allow_nan=False).encode("utf-8")
         self.responder(status, conteudo, "application/json")
 
+    def pedido_local(self):
+        # Só atende a própria página da calculadora. Assim, outro site aberto no
+        # navegador não consegue ler nem alterar os exercícios salvos.
+        porta = self.server.server_port
+        permitidos = {f"127.0.0.1:{porta}", f"localhost:{porta}"}
+        origem = self.headers.get("Origin")
+        return self.headers.get("Host") in permitidos and (
+            origem is None or urlsplit(origem).netloc in permitidos)
+
     def do_GET(self):
         rota = urlsplit(self.path).path
+        if rota == "/api/exercicios":
+            if not self.pedido_local():
+                self.json(403, {"erro": "Acesso permitido só pela calculadora."})
+                return
+            try:
+                self.json(200, listar())
+            except OSError as erro:
+                self.json(500, {"erro": str(erro)})
+            return
         if rota not in ARQUIVOS:
             self.json(404, {"erro": "Página não encontrada."})
             return
@@ -47,6 +67,9 @@ class InterfaceHandler(BaseHTTPRequestHandler):
         operacao = OPERACOES.get(self.path)
         if operacao is None:
             self.json(404, {"erro": "Rota não encontrada."})
+            return
+        if not self.pedido_local():
+            self.json(403, {"erro": "Acesso permitido só pela calculadora."})
             return
         if self.headers.get_content_type() != "application/json":
             self.json(415, {"erro": "Envie os campos como JSON."})
@@ -59,6 +82,8 @@ class InterfaceHandler(BaseHTTPRequestHandler):
             self.json(200, operacao(dados))
         except (ValueError, ArithmeticError, TypeError, RecursionError) as erro:
             self.json(400, {"erro": str(erro) or "Confira os valores e o domínio da função."})
+        except OSError as erro:
+            self.json(500, {"erro": str(erro)})
 
 
 def criar_servidor(porta=8765):

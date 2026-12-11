@@ -27,12 +27,20 @@ function linhasDoQuadro(result, index, component, format) {
   if (metodo === "bissecao") {
     const [f] = quadro.expressoes;
     const [a, b, p, fp] = values.map(format);
-    return [
+    const board = [
       "f(x) = " + f,
       "p" + step + " = (" + a + " + " + b + ") / 2",
       "p" + step + " ≈ " + p,
+      "f(" + a + ") = " + substituir(f, ["x"], [values[0]]) + " ≈ " + format(quadro.etapas[index][0]),
       "f(" + p + ") = " + substituir(f, ["x"], [values[2]]) + " ≈ " + fp,
     ];
+    const next = linhas[index + 1];
+    if (next) {
+      board.push(next[1] === values[0]
+        ? `f(a) e f(p${step}) têm sinais opostos. A próxima iteração usa [${a}; ${p}].`
+        : `f(a) e f(p${step}) têm o mesmo sinal. A próxima iteração usa [${p}; ${b}].`);
+    }
+    return board;
   }
 
   if (metodo === "newton") {
@@ -60,7 +68,13 @@ function linhasDoQuadro(result, index, component, format) {
   if (index === 0) return [...board, wName(0) + " = " + format(values[component + 1]) + " · t = " + format(values[0])];
 
   const stages = quadro.etapas[index - 1];
-  if (!stages) return [...board, target + " = " + format(values[component + 1]) + " (valor inicial informado)"];
+  if (!stages) {
+    // Sem contas registradas, o valor veio da solução exata ou foi digitado.
+    const source = result.inicio === "exata"
+      ? " = y(" + format(values[0]) + ") ≈ " + format(values[component + 1]) + " (solução exata)"
+      : " = " + format(values[component + 1]) + " (valor inicial informado)";
+    return [...board, target + source];
+  }
   const [, time, ...previous] = linhas[index - 1];
   const w = format(previous[component]);
   const seed = metodo === "adams" && index < 4;

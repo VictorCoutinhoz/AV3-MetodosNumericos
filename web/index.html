@@ -46,8 +46,15 @@
           <div class="form-fields">
             <input type="hidden" name="metodo" id="metodo" value="bissecao">
             <div class="field example-field">
-              <label for="exemplo">Exercícios</label>
-              <select id="exemplo" aria-describedby="exercicio-pagina exercicio-nota"><option value="">Selecione um exercício…</option></select>
+              <div class="example-heading">
+                <label for="exemplo">Abrir exercício</label>
+                <div class="example-actions">
+                  <button id="excluir-exercicio" class="text-button danger" type="button" hidden>Excluir</button>
+                  <button id="novo-exercicio" class="text-button" type="button">Novo exercício</button>
+                </div>
+              </div>
+              <select id="exemplo" aria-describedby="exercicio-pagina exercicio-nota"><option value="" disabled>Exercício personalizado</option></select>
+              <p id="exercicios-erro" class="field-error" role="alert" hidden></p>
               <div id="exercicio-contexto" class="exercise-context" hidden>
                 <p id="exercicio-pagina" class="exercise-page" hidden></p>
                 <p id="exercicio-nota" hidden></p>
@@ -94,14 +101,32 @@
               <p id="system-initial-help" class="field-help" hidden>Separe os valores iniciais por ponto e vírgula, na ordem das equações.</p>
             </div>
             <div id="adams-fields" class="field" hidden>
-              <label for="iniciais">Valores w₁; w₂; w₃ <span>opcional</span></label>
-              <input id="iniciais" name="iniciais" type="text" placeholder="Deixe vazio para calcular com RK4" autocomplete="off">
-              <p class="field-help">Separe por ponto e vírgula. São necessários pelo menos 4 passos.</p>
+              <div class="field">
+                <label for="exata">Solução exata · y(t) <span>opcional</span></label>
+                <input id="exata" name="exata" type="text" spellcheck="false" autocomplete="off" aria-describedby="exata-help" placeholder="t*exp(3*t)/5 - exp(3*t)/25">
+                <p id="exata-help" class="field-help">Com ela, a tabela mostra y(t) e o erro de cada passo.</p>
+              </div>
+              <fieldset class="criterion">
+                <legend>Valores iniciais · w₁, w₂, w₃</legend>
+                <div class="segmented">
+                  <label><input type="radio" name="inicio" value="rk4" checked><span>Runge-Kutta 4</span></label>
+                  <label><input type="radio" name="inicio" value="exata"><span>Solução exata</span></label>
+                  <label><input type="radio" name="inicio" value="informar"><span>Informar</span></label>
+                </div>
+                <p id="inicio-help" class="field-help"></p>
+              </fieldset>
+              <div id="iniciais-field" class="field">
+                <label for="iniciais">Valores w₁; w₂; w₃</label>
+                <input id="iniciais" name="iniciais" type="text" placeholder="0.8292933; 1.2140762; 1.6489220" autocomplete="off">
+              </div>
               <div id="adams-preview" class="formula-preview adams-preview" aria-live="polite" hidden></div>
             </div>
           </div>
           <div class="form-actions">
-            <button id="calcular" class="primary" type="submit">Calcular aproximação</button>
+            <div class="exercise-commands">
+              <button id="calcular" class="primary" type="submit">Calcular aproximação</button>
+              <button id="salvar-exercicio" class="secondary" type="button">Salvar exercício</button>
+            </div>
             <a id="ver-resultado" class="result-shortcut" href="#result-title" hidden>Ver resultado</a>
             <p class="form-footnote">Aceita expressões como <code>10^-2</code>, <code>pi/2</code> e <code>sqrt(x)</code>.</p>
           </div>
@@ -124,35 +149,40 @@
                 <span id="calculo-etapa"></span>
               </div>
               <progress id="calculo-progresso" value="0" max="1" aria-label="Progresso da escrita"></progress>
-              <div id="quadro-demonstracao" class="quadro-demonstracao"></div>
+              <div id="quadro-demonstracao" class="quadro-demonstracao" aria-live="polite" aria-relevant="additions"></div>
               <div id="quadro-passo-campo" class="board-step" hidden>
                 <label id="quadro-passo-rotulo" for="quadro-passo">Passo</label>
                 <input id="quadro-passo" type="range" min="0" step="1">
               </div>
               <label id="quadro-variavel-campo" class="board-variable" for="quadro-variavel" hidden>Variável <select id="quadro-variavel"></select></label>
               <div class="calculation-sequence-actions">
-                <button id="calculo-reproducao" class="secondary" type="button">Escrever</button>
+                <button id="calculo-proxima-linha" class="secondary" type="button">Próxima linha</button>
+                <button id="calculo-reproducao" class="text-button" type="button">Reproduzir</button>
                 <button id="calculo-final" class="text-button" type="button">Ver resultado final</button>
               </div>
             </section>
             <div id="result-cards" class="result-cards" tabindex="-1" role="group" aria-label="Resultado final"></div>
+            <p id="result-parada" class="stop-reason" hidden></p>
             <dl id="result-details" class="result-details"></dl>
             <section id="bissecao-visual" class="bisection-visual" aria-labelledby="bissecao-titulo" hidden>
               <div class="bisection-heading">
                 <h3 id="bissecao-titulo">Bisseção passo a passo</h3>
                 <label for="bissecao-iteracao">Iteração <select id="bissecao-iteracao"></select></label>
               </div>
-              <div id="bissecao-reta" class="bisection-track" aria-hidden="true">
-                <span></span><span></span><span></span>
+              <div id="bissecao-diagrama" hidden>
+                <div id="bissecao-reta" class="bisection-track" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <div class="bisection-values">
+                  <span id="bissecao-a"></span><strong id="bissecao-p"></strong><span id="bissecao-b"></span>
+                </div>
+                <p id="bissecao-resumo"></p>
               </div>
-              <div class="bisection-values">
-                <span id="bissecao-a"></span><strong id="bissecao-p"></strong><span id="bissecao-b"></span>
-              </div>
-              <p id="bissecao-resumo"></p>
             </section>
           </div>
           <div id="painel-tabela" role="tabpanel" aria-labelledby="aba-tabela" hidden>
             <div class="table-heading"><h3 id="table-title">Iterações</h3><button id="copiar" class="text-button" type="button">Copiar tabela</button></div>
+            <p id="table-parada" class="stop-reason" hidden></p>
             <p id="table-help" class="table-help">Selecione uma linha para abrir a etapa no quadro.</p>
             <p id="table-empty" class="table-help" hidden>A raiz foi encontrada sem iterações.</p>
             <div id="table-scroll" class="table-scroll" tabindex="0" role="region" aria-labelledby="table-title"><table><thead id="table-head"></thead><tbody id="table-body"></tbody></table></div>
@@ -161,5 +191,59 @@
       </section>
     </div>
   </main>
+
+  <dialog id="dialogo-salvar" class="app-dialog" aria-labelledby="salvar-titulo" aria-describedby="salvar-descricao">
+    <form id="form-salvar" method="dialog" novalidate>
+      <h2 id="salvar-titulo">Salvar exercício</h2>
+      <p id="salvar-descricao" class="dialog-description"></p>
+      <div class="field">
+        <label for="salvar-nome">Nome do exercício</label>
+        <input id="salvar-nome" type="text" maxlength="120" required autocomplete="off" placeholder="Ex.: raiz de x³ − 2">
+      </div>
+      <section class="save-review" aria-labelledby="resumo-titulo">
+        <div class="example-heading">
+          <h3 id="resumo-titulo">Dados do exercício</h3>
+          <button id="revisar-campos" class="text-button" type="button">Editar dados</button>
+        </div>
+        <dl id="salvar-resumo"></dl>
+      </section>
+      <details id="salvar-opcoes" class="save-options">
+        <summary>Categoria, referência e observação</summary>
+        <fieldset class="criterion">
+          <legend>Categoria</legend>
+          <div class="segmented">
+            <label><input type="radio" name="tipo" value="exercicio" checked><span>Exercício</span></label>
+            <label><input type="radio" name="tipo" value="exemplo"><span>Exemplo de aula</span></label>
+          </div>
+        </fieldset>
+        <div class="field">
+          <label for="salvar-referencia">Referência <span>opcional</span></label>
+          <input id="salvar-referencia" type="text" maxlength="120" autocomplete="off" placeholder="Livro, p. 80">
+        </div>
+        <div class="field">
+          <label for="salvar-nota">Observação <span>opcional</span></label>
+          <textarea id="salvar-nota" rows="2" maxlength="500"></textarea>
+        </div>
+      </details>
+      <p id="salvar-erro" class="field-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button id="salvar-cancelar" class="secondary" type="button">Cancelar</button>
+        <button id="salvar-novo" class="secondary" type="button" hidden>Salvar uma cópia</button>
+        <button id="salvar-confirmar" class="primary" type="submit">Salvar exercício</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-excluir" class="app-dialog" aria-labelledby="excluir-titulo" aria-describedby="excluir-descricao">
+    <form id="form-excluir" method="dialog">
+      <h2 id="excluir-titulo">Excluir exercício?</h2>
+      <p id="excluir-descricao" class="dialog-description"></p>
+      <p id="excluir-erro" class="field-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button id="excluir-cancelar" class="secondary" type="button">Cancelar</button>
+        <button id="excluir-confirmar" class="primary danger-fill" type="submit">Excluir</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

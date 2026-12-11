@@ -127,3 +127,35 @@ def valor_inicial_mathml(expressao, indice):
     return _equacao_mathml(
         expressao, (), _grupo("msub", _token("mi", "w"), _token("mn", str(indice))),
     )
+
+
+def _numero(texto):
+    # Usa o sinal de menos tipográfico, como no resto das fórmulas.
+    if texto.startswith("-"):
+        return _grupo("mrow", _token("mo", "−"), _token("mn", texto[1:]))
+    return _token("mn", texto)
+
+
+def _valor_numerico_mathml(indice, valor, *meio):
+    math = _grupo("math", _grupo(
+        "mrow",
+        _grupo("msub", _token("mi", "w"), _token("mn", str(indice))),
+        *meio,
+        _token("mo", "≈"),
+        _numero(valor),
+    ))
+    math.set("xmlns", "http://www.w3.org/1998/Math/MathML")
+    return ET.tostring(math, encoding="unicode")
+
+
+def valor_exato_mathml(indice, tempo, valor):
+    """Escreve wᵢ = y(tᵢ) ≈ valor, mostrando que o valor veio da solução exata."""
+    return _valor_numerico_mathml(
+        indice, valor,
+        _token("mo", "="), _token("mi", "y"), _token("mo", "⁡"), _delimitar(_numero(tempo)),
+    )
+
+
+def valor_aproximado_mathml(indice, valor):
+    """Escreve wᵢ ≈ valor, para os valores calculados com Runge-Kutta."""
+    return _valor_numerico_mathml(indice, valor)

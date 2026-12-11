@@ -1,8 +1,15 @@
 from math import isfinite
 
 
+def meia_largura(a, b):
+    largura = b - a
+    # Quando as pontas são muito distantes, sua diferença pode exceder o limite
+    # do computador. Dividir cada ponta por dois antes dá a mesma meia largura.
+    return largura / 2 if isfinite(largura) else b / 2 - a / 2
+
+
 def bissecao(funcao, a, b, tolerancia=1e-6, max_iteracoes=1000, historico=None,
-             iteracoes_fixas=False):
+             iteracoes_fixas=False, *, quadro=None):
     # funcao é a fórmula do exercício. Procuro onde ela vale zero entre a (esquerda) e b (direita).
     # Aqui, valor é cada número que confiro antes de começar a conta.
     if not all(isfinite(valor) for valor in (a, b, tolerancia)):
@@ -28,7 +35,12 @@ def bissecao(funcao, a, b, tolerancia=1e-6, max_iteracoes=1000, historico=None,
     # Usei este if para conferir os sinais de f(a) e f(b). Se forem iguais, paro.
     # Se um for positivo e o outro negativo, a função contínua passa por zero entre a e b.
     if (fa > 0) == (fb > 0):
-        raise ValueError("A função deve ter sinais opostos nos extremos.")
+        # Mostro as contas de f(a) e f(b) para ficar claro por que esse intervalo não serve.
+        raise ValueError(
+            f"f({a:g}) = {fa:g} e f({b:g}) = {fb:g} têm o mesmo sinal. "
+            "Na bisseção, f(a) e f(b) precisam ter sinais distintos, um positivo e outro negativo, "
+            "para garantir que a função passe por zero entre a e b."
+        )
 
     # iteracao conta as voltas a partir de 1. (Passos 1, 2 e 5)
     # max_iteracoes é o limite de voltas, o N0 do material.
@@ -39,10 +51,13 @@ def bissecao(funcao, a, b, tolerancia=1e-6, max_iteracoes=1000, historico=None,
         # historico guarda uma linha por volta com o número da volta, as pontas, o meio e f(meio).
         if historico is not None:
             historico.append((iteracao, a, b, meio, fm))
+        if quadro is not None:
+            # A demonstração usa o f(a) desta volta para explicar por que escolhi uma metade.
+            quadro.append((fa,))
         # Do meio até a raiz, a distância é no máximo (b - a) / 2. (Passo 4)
         # tolerancia é o limite pedido para essa distância. Se fm der zero, achei a raiz.
         # Com iteracoes_fixas ligado, não paro pela tolerância, porque quero chegar à volta pedida.
-        if fm == 0 or (not iteracoes_fixas and (b - a) / 2 < tolerancia):
+        if fm == 0 or (not iteracoes_fixas and meia_largura(a, b) < tolerancia):
             return meio
         # Se o meio ficou igual a uma das pontas, o computador não consegue mais dividir o intervalo.
         if meio == a or meio == b:
