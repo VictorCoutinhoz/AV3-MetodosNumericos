@@ -27,9 +27,11 @@ Uma raiz exata pode encerrar antes da iteração pedida. A tabela mostra o camin
 - Para sistemas, escreva uma função por linha com `t`, `y1`, `y2`, etc.
   Separe os valores iniciais por ponto e vírgula: `0; 1`.
 - Nos métodos de EDO, `h` deve dividir o intervalo; a interface aceita até 5.000 passos.
-- Na aba **Resolução**, **Próxima linha** revela uma conta por vez e **Reproduzir**
-  apresenta as contas da etapa automaticamente. Na aba **Tabela**, o número
-  de cada iteração ou passo abre a etapa correspondente no quadro.
+- Na aba **Resolução**, **Próxima linha** revela uma conta por vez. Quando a etapa
+  termina, o mesmo botão passa para a **Próxima iteração** (ou o **Próximo passo**)
+  e, na última, mostra o resultado. **Reproduzir** escreve as contas da etapa
+  automaticamente. Para consultar outra etapa já completa, escolha o número no
+  topo do quadro ou clique no número da linha na aba **Tabela**.
 - **Copiar tabela** copia os valores completos para colar em uma planilha.
 
 ### Salvar exercícios e exemplos

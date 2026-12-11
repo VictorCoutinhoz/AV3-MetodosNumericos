@@ -276,12 +276,21 @@ function chooseMethod(method, exercise = catalog[method]?.[0]) {
   selectExample(examples.indexOf(exercise));
 }
 
+// Pergunta antes de trocar o exercício quando há valores alterados e ainda não salvos.
+// Responde true para seguir com a troca e false para continuar editando.
 function canReplaceExercise() {
-  return !hasExerciseChanges() || window.confirm("Descartar as alterações deste exercício?");
+  if (!hasExerciseChanges()) return Promise.resolve(true);
+  const dialog = $("dialogo-descartar");
+  dialog.returnValue = "";
+  dialog.showModal();
+  $("descartar-cancelar").focus();
+  return new Promise(resolve => {
+    dialog.addEventListener("close", () => resolve(dialog.returnValue === "descartar"), {once: true});
+  });
 }
 
-function switchMethod(method) {
-  if (method !== $("metodo").value && canReplaceExercise()) chooseMethod(method);
+async function switchMethod(method) {
+  if (method !== $("metodo").value && await canReplaceExercise()) chooseMethod(method);
   $("metodo-movel").value = $("metodo").value;
 }
 
@@ -410,7 +419,6 @@ function showBisectionStep(index) {
     outcome = "Tolerância atingida pela meia largura do intervalo.";
   }
   $("bissecao-resumo").textContent = "f(p" + iteration + ") = " + number(value) + ". " + outcome;
-  $("bissecao-iteracao").value = String(index);
 }
 
 function stopSequence() {
@@ -446,11 +454,24 @@ function stopExplanation(result) {
   return "";
 }
 
+function isRootMethod(method) {
+  return method === "bissecao" || method === "newton";
+}
+
 function updateSequenceButton() {
+  if (!lastResult) return;
   const complete = writtenLines === boardLines.length;
-  $("calculo-proxima-linha").textContent = complete ? "Recomeçar etapa" : "Próxima linha";
+  const last = sequenceIndex === lastResult.linhas.length - 1;
+  // Um botão só conduz a aula: escreve a próxima linha, passa para a próxima etapa e, no fim, mostra o resultado.
+  $("calculo-proxima-linha").textContent = !complete
+    ? "Próxima linha"
+    : last
+      ? "Ver resultado"
+      : isRootMethod(lastResult.metodo) ? "Próxima iteração" : "Próximo passo";
   $("calculo-reproducao").textContent = sequenceTimer === null ? "Reproduzir" : "Pausar";
-  $("bissecao-diagrama").hidden = !complete;
+  $("calculo-final").hidden = complete && last;
+  // O diagrama revela a metade escolhida, então só aparece depois que o quadro explica a escolha.
+  $("bissecao-visual").hidden = lastResult.metodo !== "bissecao" || sequenceIndex < 0 || !complete;
 }
 
 function writeBoardLines(limit) {
@@ -470,25 +491,26 @@ function writeBoardLines(limit) {
   updateSequenceButton();
 }
 
-function showSequenceStep(index) {
-  const {linhas, metodo} = lastResult;
-  const end = linhas.length - 1;
-  const step = linhas[index][0];
-  const root = metodo === "bissecao" || metodo === "newton";
-  const label = (root ? "Iteração " : "Passo ") + step + " de " + linhas[end][0];
-  $("calculo-etapa").textContent = label;
-
-  if (metodo === "bissecao") {
-    showBisectionStep(index);
-  } else {
-    $("quadro-passo").value = String(index);
-    $("quadro-passo").setAttribute("aria-valuetext", label);
-  }
+// complete: true mostra a conta inteira, para consultar uma etapa aberta pelo seletor ou pela tabela.
+// Sem ele, o quadro começa na primeira linha, para apresentar a etapa aos poucos.
+function showSequenceStep(index, complete = false) {
+  $("quadro-etapa").value = String(index);
+  if (lastResult.metodo === "bissecao") showBisectionStep(index);
   const table = $("table-body");
   table.querySelector('[aria-current="true"]')?.removeAttribute("aria-current");
   table.rows[index].setAttribute("aria-current", "true");
 
   resetBoard(index);
+  if (complete) writeBoardLines(boardLines.length);
+}
+
+function showFinalStep() {
+  const end = lastResult.linhas.length - 1;
+  // Vou para a última etapa, para o quadro e o cartão mostrarem a mesma iteração.
+  if (end >= 0 && sequenceIndex !== end) showSequenceStep(end, true);
+  else writeBoardLines(boardLines.length);
+  showFinalResult(true);
+  $("result-cards").focus();
 }
 
 function resetBoard(index) {
@@ -515,19 +537,22 @@ function playSequence() {
 function setupSequence() {
   const {linhas, metodo} = lastResult;
   const end = linhas.length - 1;
+  const root = isRootMethod(metodo);
   $("calculo-sequencia").hidden = false;
-  $("quadro-passo-campo").hidden = metodo === "bissecao" || end <= 0;
-  $("quadro-passo-rotulo").textContent = metodo === "newton" ? "Iteração" : "Passo";
-  $("quadro-passo").max = String(Math.max(0, end));
+  $("quadro-etapa-campo").hidden = end < 0;
+  $("calculo-etapa").hidden = end >= 0;
 
   if (end < 0) {
     $("calculo-etapa").textContent = metodo === "newton" ? "Aproximação inicial" : "Raiz no extremo";
     resetBoard(-1);
-  } else {
-    const root = metodo === "bissecao" || metodo === "newton";
-    const first = root ? 0 : metodo === "adams" ? 4 : 1;
-    showSequenceStep(Math.min(first, end));
+    return;
   }
+  $("quadro-etapa-rotulo").textContent = root ? "Iteração" : "Passo";
+  $("quadro-etapa-total").textContent = "de " + linhas[end][0];
+  $("quadro-etapa").replaceChildren(...linhas.map(([step], index) => new Option(String(step), String(index))));
+  // No Adams, os passos 1 a 3 são os valores iniciais; a fórmula começa no passo 4.
+  const first = root ? 0 : metodo === "adams" ? 4 : 1;
+  showSequenceStep(Math.min(first, end));
 }
 
 function selectResultView(view, focus = false) {
@@ -549,7 +574,6 @@ function selectResultView(view, focus = false) {
 function render(result) {
   const detail = result.detalhes;
   const root = "iteracoes" in detail;
-  const showBisection = $("metodo").value === "bissecao" && result.linhas.length > 0;
   const toleranceStatus = "derivada" in detail
     ? "Tolerância entre iterações atingida"
     : "Tolerância atingida";
@@ -669,19 +693,15 @@ function render(result) {
   const variables = lastResult.metodo === "sistemas" ? result.colunas.slice(2) : [];
   $("quadro-variavel-campo").hidden = variables.length < 2;
   $("quadro-variavel").replaceChildren(...variables.map((variable, index) => new Option(variable, index)));
-  $("bissecao-visual").hidden = !showBisection;
-  if (showBisection) {
-    const options = result.linhas.map(([iteration], index) => new Option(iteration, index));
-    $("bissecao-iteracao").replaceChildren(...options);
-  }
   setupSequence();
   selectResultView(resultView);
 }
 
 $("calculo-proxima-linha").addEventListener("click", () => {
   stopSequence();
-  if (writtenLines === boardLines.length) resetBoard(sequenceIndex);
-  else writeBoardLines(writtenLines + 1);
+  if (writtenLines < boardLines.length) writeBoardLines(writtenLines + 1);
+  else if (sequenceIndex < lastResult.linhas.length - 1) showSequenceStep(sequenceIndex + 1);
+  else showFinalStep();
 });
 
 $("calculo-reproducao").addEventListener("click", () => {
@@ -693,17 +713,10 @@ $("calculo-reproducao").addEventListener("click", () => {
   }
 });
 
-$("calculo-final").addEventListener("click", () => {
-  // Vou para a última etapa, para o quadro e o cartão mostrarem a mesma iteração.
-  const end = lastResult.linhas.length - 1;
-  if (end >= 0 && sequenceIndex !== end) showSequenceStep(end);
-  writeBoardLines(boardLines.length);
-  showFinalResult(true);
-  $("result-cards").focus();
-});
+$("calculo-final").addEventListener("click", showFinalStep);
 
-$("quadro-passo").addEventListener("input", event => showSequenceStep(Number(event.target.value)));
-$("quadro-variavel").addEventListener("change", () => showSequenceStep(sequenceIndex));
+$("quadro-etapa").addEventListener("change", event => showSequenceStep(Number(event.target.value), true));
+$("quadro-variavel").addEventListener("change", () => showSequenceStep(sequenceIndex, true));
 
 $("abas-resultado").addEventListener("click", event => {
   const tab = event.target.closest("[data-view]");
@@ -730,14 +743,10 @@ $("ver-resultado").addEventListener("click", event => {
   title.scrollIntoView({block: "start"});
 });
 
-$("bissecao-iteracao").addEventListener("change", event => {
-  showSequenceStep(Number(event.target.value));
-});
-
 $("table-body").addEventListener("click", event => {
   const row = event.target.closest("tr[data-iteracao]");
   if (!row) return;
-  showSequenceStep(Number(row.dataset.iteracao));
+  showSequenceStep(Number(row.dataset.iteracao), true);
   selectResultView("quadro", true);
 });
 
@@ -746,9 +755,9 @@ $("metodos").addEventListener("click", event => {
   if (button) switchMethod(button.dataset.metodo);
 });
 
-$("exemplo").addEventListener("change", () => {
+$("exemplo").addEventListener("change", async () => {
   const exercise = examples[$("exemplo").value];
-  if (!canReplaceExercise()) {
+  if (!(await canReplaceExercise())) {
     $("exemplo").value = activeExercise ? String(examples.indexOf(activeExercise)) : "";
   } else if (exercise?.id && exercise.metodo !== $("metodo").value) {
     chooseMethod(exercise.metodo, exercise);
@@ -757,8 +766,8 @@ $("exemplo").addEventListener("change", () => {
   }
 });
 
-$("novo-exercicio").addEventListener("click", () => {
-  if (!canReplaceExercise()) return;
+$("novo-exercicio").addEventListener("click", async () => {
+  if (!(await canReplaceExercise())) return;
   selectExample(-1);
   $("funcao").focus();
 });

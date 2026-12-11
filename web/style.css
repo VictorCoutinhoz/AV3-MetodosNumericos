@@ -655,29 +655,28 @@ input::placeholder, textarea::placeholder {
   font-weight: 700;
 }
 
-.board-step,
-.board-variable {
+.board-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.board-step {
   display: flex;
   align-items: center;
-  gap: 8px 12px;
-  font-size: 13px;
-}
-
-.board-step input {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
+  gap: 6px;
   margin: 0;
-  accent-color: var(--accent);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
 }
 
-.board-variable {
-  margin-bottom: 8px;
-}
-
-.board-variable select {
+.board-step select {
   width: auto;
   min-width: 64px;
+  font: 600 14px var(--mono);
+  color: var(--ink);
 }
 
 .bisection-visual {
@@ -685,25 +684,6 @@ input::placeholder, textarea::placeholder {
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 8px;
-}
-
-.bisection-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-
-.bisection-heading label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.bisection-heading select {
-  width: auto;
-  min-width: 64px;
 }
 
 .bisection-track {
@@ -874,7 +854,7 @@ input::placeholder, textarea::placeholder {
   gap: 8px 12px;
 }
 
-.calculation-sequence-heading span {
+#calculo-etapa {
   color: var(--muted);
   font: 12px/1.4 var(--mono);
 }

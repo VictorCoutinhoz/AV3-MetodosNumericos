@@ -146,15 +146,18 @@
             <section id="calculo-sequencia" class="calculation-sequence" aria-labelledby="calculo-titulo" hidden>
               <div class="calculation-sequence-heading">
                 <h3 id="calculo-titulo">Resolução no quadro</h3>
-                <span id="calculo-etapa"></span>
+                <div class="board-navigation">
+                  <label id="quadro-etapa-campo" class="board-step" for="quadro-etapa">
+                    <span id="quadro-etapa-rotulo">Iteração</span>
+                    <select id="quadro-etapa"></select>
+                    <span id="quadro-etapa-total"></span>
+                  </label>
+                  <label id="quadro-variavel-campo" class="board-step" for="quadro-variavel" hidden>Variável <select id="quadro-variavel"></select></label>
+                  <span id="calculo-etapa" hidden></span>
+                </div>
               </div>
               <progress id="calculo-progresso" value="0" max="1" aria-label="Progresso da escrita"></progress>
               <div id="quadro-demonstracao" class="quadro-demonstracao" aria-live="polite" aria-relevant="additions"></div>
-              <div id="quadro-passo-campo" class="board-step" hidden>
-                <label id="quadro-passo-rotulo" for="quadro-passo">Passo</label>
-                <input id="quadro-passo" type="range" min="0" step="1">
-              </div>
-              <label id="quadro-variavel-campo" class="board-variable" for="quadro-variavel" hidden>Variável <select id="quadro-variavel"></select></label>
               <div class="calculation-sequence-actions">
                 <button id="calculo-proxima-linha" class="secondary" type="button">Próxima linha</button>
                 <button id="calculo-reproducao" class="text-button" type="button">Reproduzir</button>
@@ -165,19 +168,14 @@
             <p id="result-parada" class="stop-reason" hidden></p>
             <dl id="result-details" class="result-details"></dl>
             <section id="bissecao-visual" class="bisection-visual" aria-labelledby="bissecao-titulo" hidden>
-              <div class="bisection-heading">
-                <h3 id="bissecao-titulo">Bisseção passo a passo</h3>
-                <label for="bissecao-iteracao">Iteração <select id="bissecao-iteracao"></select></label>
+              <h3 id="bissecao-titulo">Metade mantida</h3>
+              <div id="bissecao-reta" class="bisection-track" aria-hidden="true">
+                <span></span><span></span><span></span>
               </div>
-              <div id="bissecao-diagrama" hidden>
-                <div id="bissecao-reta" class="bisection-track" aria-hidden="true">
-                  <span></span><span></span><span></span>
-                </div>
-                <div class="bisection-values">
-                  <span id="bissecao-a"></span><strong id="bissecao-p"></strong><span id="bissecao-b"></span>
-                </div>
-                <p id="bissecao-resumo"></p>
+              <div class="bisection-values">
+                <span id="bissecao-a"></span><strong id="bissecao-p"></strong><span id="bissecao-b"></span>
               </div>
+              <p id="bissecao-resumo"></p>
             </section>
           </div>
           <div id="painel-tabela" role="tabpanel" aria-labelledby="aba-tabela" hidden>
@@ -230,6 +228,17 @@
         <button id="salvar-cancelar" class="secondary" type="button">Cancelar</button>
         <button id="salvar-novo" class="secondary" type="button" hidden>Salvar uma cópia</button>
         <button id="salvar-confirmar" class="primary" type="submit">Salvar exercício</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-descartar" class="app-dialog" aria-labelledby="descartar-titulo" aria-describedby="descartar-descricao">
+    <form method="dialog">
+      <h2 id="descartar-titulo">Descartar alterações?</h2>
+      <p id="descartar-descricao" class="dialog-description">Você mudou valores deste exercício e ainda não salvou. Para guardá-los, escolha Continuar editando e salve o exercício.</p>
+      <div class="dialog-actions">
+        <button id="descartar-cancelar" class="secondary" value="cancelar">Continuar editando</button>
+        <button id="descartar-confirmar" class="primary danger-fill" value="descartar">Descartar alterações</button>
       </div>
     </form>
   </dialog>
