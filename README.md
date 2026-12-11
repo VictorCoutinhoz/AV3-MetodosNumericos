@@ -16,7 +16,7 @@ Se a porta estiver ocupada, use `python interface.py --porta 8766`.
 
 Selecione um dos oito métodos, cole a expressão e preencha os campos.
 As questões das *Notas de Aula – Métodos Numéricos Aplicados* estão no seletor
-**Exercícios** do método correspondente. Ao escolher um item, os campos são
+**Abrir exercício** do método correspondente. Ao escolher um item, os campos são
 preenchidos. Nos métodos de raiz, você pode calcular
 uma iteração específica (como **p3**) ou usar uma tolerância (como **10^-2**).
 Uma raiz exata pode encerrar antes da iteração pedida. A tabela mostra o caminho do cálculo.
@@ -27,7 +27,40 @@ Uma raiz exata pode encerrar antes da iteração pedida. A tabela mostra o camin
 - Para sistemas, escreva uma função por linha com `t`, `y1`, `y2`, etc.
   Separe os valores iniciais por ponto e vírgula: `0; 1`.
 - Nos métodos de EDO, `h` deve dividir o intervalo; a interface aceita até 5.000 passos.
+- Na aba **Resolução**, **Próxima linha** revela uma conta por vez e **Reproduzir**
+  apresenta as contas da etapa automaticamente. Na aba **Tabela**, o número
+  de cada iteração ou passo abre a etapa correspondente no quadro.
 - **Copiar tabela** copia os valores completos para colar em uma planilha.
+
+### Salvar exercícios e exemplos
+
+Escolha o método e clique em **Novo exercício** ou parta de uma questão das notas.
+Preencha a função e os dados do cálculo. Em **Salvar exercício**, dê um nome e
+confira os valores antes de confirmar. Na bisseção, por exemplo, ficam guardados
+o intervalo e o critério escolhido (iteração ou tolerância com limite de iterações).
+Você também pode classificar o item como exemplo de aula e incluir uma referência ou observação.
+
+Os itens pessoais aparecem em **Abrir exercício** em qualquer método. Ao escolher
+um deles, a calculadora abre o método correspondente com os valores salvos.
+Use **Salvar alterações** para atualizar o original ou **Salvar uma cópia** para
+comparar outra configuração depois. **Excluir** aparece ao abrir um item pessoal.
+
+Os itens ficam em `meus_exercicios.json`, na pasta do projeto. Para guardar uma
+cópia ou levar os exercícios para outro computador, copie esse arquivo. Ele não
+vai para o Git.
+
+### Valores iniciais do Adams-Bashforth
+
+O seletor **Valores iniciais · w₁, w₂, w₃** define de onde vêm os três valores
+que o método precisa além de `w0`:
+
+- **Runge-Kutta 4:** três passos de RK4, como é feito quando não há outra fonte.
+- **Solução exata:** `w1 = y(a+h)`, `w2 = y(a+2h)` e `w3 = y(a+3h)`, usando o
+  campo **Solução exata · y(t)**. É o que os exercícios 1a, 1b e 1c pedem.
+- **Informar:** valores digitados, separados por ponto e vírgula.
+
+Com a solução exata preenchida, a tabela mostra `y(t)` e o erro de cada passo
+em qualquer um dos três modos. Assim dá para comparar os inícios.
 
 ## Executar no terminal
 

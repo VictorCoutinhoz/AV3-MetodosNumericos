@@ -16,6 +16,9 @@ __pycache__/
 # Inicializadores dos pacotes
 __init__.py
 
+# Exercicios salvos pela calculadora (ficam so no computador de quem usa)
+meus_exercicios.json
+
 # Arquivos temporarios e logs
 /tmp/
 /.tmp/

@@ -280,6 +280,163 @@ h2 {
   margin-top: 16px;
 }
 
+.example-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.example-heading label {
+  margin-bottom: 0;
+}
+
+.example-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.example-actions .text-button {
+  padding-block: 0;
+  font-weight: 600;
+}
+
+.example-actions .text-button:hover {
+  text-decoration: underline;
+}
+
+.exercise-commands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.exercise-commands .primary {
+  flex: 2 1 10rem;
+  width: auto;
+}
+
+.exercise-commands .secondary {
+  flex: 1 1 7rem;
+  min-height: 44px;
+}
+
+.text-button.danger {
+  color: var(--alert);
+}
+
+.app-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 24px 60px #102D2240;
+}
+
+.app-dialog::backdrop {
+  background: #102D2273;
+}
+
+.app-dialog h2 {
+  font-size: 20px;
+}
+
+.dialog-description {
+  margin: 6px 0 20px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.save-review {
+  padding: 12px 16px;
+  background: var(--raised);
+  border-radius: 8px;
+}
+
+.save-review .example-heading {
+  margin-bottom: 6px;
+}
+
+.save-review dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 5px 16px;
+  margin: 0;
+}
+
+.save-review dt {
+  color: var(--muted);
+}
+
+.save-review dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+}
+
+.save-options {
+  margin-block: 14px;
+}
+
+.save-options summary {
+  width: fit-content;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.save-options[open] summary {
+  margin-bottom: 12px;
+}
+
+@media (max-width: 420px) {
+  .app-dialog {
+    padding: 16px;
+  }
+
+  .save-review dl {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    column-gap: 8px;
+  }
+}
+
+.app-dialog .field-error {
+  margin: 0 0 12px;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.dialog-actions button {
+  min-height: 40px;
+}
+
+.dialog-actions .primary {
+  width: auto;
+  min-height: 40px;
+  padding: 8px 16px;
+}
+
+.primary.danger-fill {
+  background: var(--alert);
+  border-color: var(--alert);
+}
+
+.primary.danger-fill:hover {
+  background: #7E4119;
+  border-color: #7E4119;
+}
+
 input[type=text], textarea, select {
   width: 100%;
   border: 1px solid var(--control-border);
@@ -801,6 +958,10 @@ input::placeholder, textarea::placeholder {
   min-height: 44px;
 }
 
+.calculation-sequence-actions {
+  justify-content: flex-start;
+}
+
 #result-cards {
   scroll-margin-top: 20px;
 }
@@ -881,6 +1042,19 @@ input::placeholder, textarea::placeholder {
   font-size: 13px;
 }
 
+.stop-reason {
+  margin: 12px 0 0;
+  padding: 6px 10px;
+  border-inline-start: 2px solid var(--accent);
+  background: var(--raised);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+#table-parada {
+  margin: 4px 0 8px;
+}
+
 h3 {
   font-size: 14px;
   font-weight: 600;
@@ -958,6 +1132,19 @@ tbody tr:last-child td {
 
 tbody tr[data-iteracao] {
   cursor: pointer;
+}
+
+.table-step {
+  min-width: 32px;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--accent);
+  background: transparent;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 tbody tr[aria-current="true"] {
@@ -1153,7 +1340,8 @@ tbody tr:last-child td {
   .form-actions,
   .result-tabs,
   .table-heading,
-  .table-help {
+  .table-help,
+  .stop-reason {
     flex-shrink: 0;
   }
 
